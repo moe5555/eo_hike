@@ -403,3 +403,37 @@ The dry runs are therefore not a test. Also seen before: the e12 report's tile-l
 185. **Generation 1 (the PC, to be read once its runs are sorted):** the curious walk is above the Null on edge share and on chosen minus offered in all 3 start-cell pairs, and has more edge runs of 10 or more steps in at least 2 of the 3.
 
 *Scored 2026-12-09 (`notes/13_edges/report.md`): 179 wrong, 180 wrong, 181 right, 182 right, 183 wrong (Null part untestable, 4 tiles), 184 descriptive (78 % north or south, curious and Null alike). 185 open (the PC).*
+
+## Experiments 14 and 15: giving curiosity the shape of the walk (added 2026-12-09, before any e14 or e15 walk; only 70- and 100-step smoke walks run, not read; Moe's decision of 2026-12-09)
+
+Moe, 2026-12-09: set up both, mixed-distance first. Diagnosis (in conversation, from e12 and the dry runs): the curious walker takes the best offer 4 × as often as chance, but its eight offers sit 15 km away and differ little (novelty SD/mean 0.13–0.20). The radius rule, keyed to a drive z-scored against each walker's own past, gives the Null the same rhythm.
+
+**Design.**
+- World: the e12 mission (`stack: revisit_next`, born in South Dakota), 1,000 steps, two eyes top-4. Seeds 0–3 per condition (CHARTER: four seeds for a lead).
+- Current design: `e12_l1_two_top4` and `e12_l1_null`, seeds 0–1 existing plus 2–3 new.
+- **e14, mixed distance** (`radius_mode: mixed`): each step one offer at each of eight radii, log-spaced from 15 to 2,000 km (15, 30, 60, 120, 245, 490, 990, 2,000 km), in a fresh order over the bearings. The choice sets the distance; the drive is logged but steers nothing.
+- **e15, absolute yardstick** (`drive_signal: novelty_abs`, `drive_norm: raw`):
+  - the drive is the short average of log(novelty of the chosen tile / median novelty of the 200 held-out tiles), over both eyes;
+  - r_min at d ≥ 0, r_max at d ≤ −ln 2 (set by hand: where it stands is half as novel as the world at large);
+  - the radius rule is otherwise kept.
+- Readouts: steps from 50. "Far" = a step of 490 km or more. A *place* = a maximal run of steps of 30 km or less, at least 5 steps long.
+
+**Set by hand** (premises of these variants): the eight radii and their spacing (e14); the yardstick, the ln 2 threshold and novelty without progress in the drive (e15). **To emerge:** everything below.
+
+**e14, mixed distance**
+
+186. **Distance becomes the walker's.** The curious walker takes the two nearest radii (15 and 30 km) on more than 40 % of steps in every seed. The Null takes them close to 2/8 of the time (0.20–0.30) in every seed.
+187. **Places come back, and only for curious.** Each curious seed has more places than each Null seed, and a longer median place. The Null's places are rare and short (median at most 7 steps).
+188. **Leaving is learned, not ruled.** Within a curious place, the novelty of the near offers (15–30 km) falls relative to the far ones (≥ 490 km). In the 5 steps before a curious walker leaves a place by a far step, the near-minus-far novelty difference (z within step, pooled grid and glance novelty) is lower than over the place as a whole, in at least 3 of 4 seeds.
+189. **The tastes survive.** Chosen minus offered cloud is negative for each curious seed and within ±0.02 for each Null seed. So is brightness, by selz below −0.1 for curious.
+190. **Reach.** The curious walker's maximum distance from the start is smaller than the Null's in at least 3 of 4 seed pairs. Low confidence: far offers may often be the most novel (as in the Sentinel-2 rounds, where far tiles were "mostly dismissed and occasionally overwhelming").
+
+**e15, absolute yardstick**
+
+191. **The drive separates the walkers.** The mean drive d (steps from 100) is higher for each curious seed than for each Null seed.
+192. **Rhythm separates too.** The curious walker spends more of its steps at r_min than the Null, in every seed pair. The gap is at least 0.10 in at least 3 of 4 pairs; under the current design the gap is −0.04 and +0.31 (e12 seeds 0–1, curious minus Null).
+193. **No collapse into either end.** Neither walker spends more than 90 % of its steps at r_min or more than 50 % at r_max, in any seed. Low confidence: the ln 2 threshold was set without calibration; if it fails, the threshold is reported as the cause and not tuned after seeing the walks.
+
+**Both**
+
+194. **Against the current design (new seeds 2–3 included):** in e12_l1, the curious-minus-Null gap in share at r_min and in place count has no consistent sign over the four seed pairs. In e14 (places) and e15 (share at r_min) it has the curious sign in at least 3 of 4.
