@@ -2,6 +2,28 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-09, evening: experiments 14 (mixed-distance offers) and 15 (absolute yardstick) set up and started
+
+- **What changed.**
+  - `radius_mode: mixed` (`agent/walk.py`, `agent/compass.py`): each step one offer at each of eight radii, log-spaced from 15 to 2,000 km, in a fresh order over the bearings (new random stream `mix`, appended). The drive is logged but sets nothing; the radius of the offer taken is `r_km`, each offer's radius `slot_km`.
+  - `drive_signal: novelty_abs` with `drive_norm: raw`: the drive is the short average of log(novelty of the chosen tile / median novelty of the 200 held-out tiles). The held-out novelty comes from `TwoEye.novelty_raw`, which touches no norm, memory or random stream, and is refreshed every 25 steps. r_max at d ≤ −ln 2.
+  - Configs in `configs/14_mixed/` and `configs/15_absolute/`: the e12 mission configs with only these keys changed.
+  - Batch `scripts/hikes_e14.sh`:
+    - e14 curious and Null, seeds 0–3;
+    - the current design's new seeds 2–3;
+    - then e15, seeds 0–3.
+    - Three walkers side by side, cache capped at 15 GB.
+  - Readout `analysis/e14_mixed/readout.py`. Predictions 186–194 committed first (`86a4cf2`).
+- **Checks.**
+  - The smoke walk `e14_smoke_mixed_s0` matches `e12_l1_two_top4_s0` exactly through step 50, then offers all eight radii.
+  - In `e15_smoke_abs_s0` the yardstick fills in, the drive swings either side of zero and the rule answers.
+  - The tests pass.
+- **Why this approach.** The diagnosis: the curious walker's choice works (best offer taken 4 × chance), but it only chooses among similar neighbours. The large shape of a walk comes from the radius rule, keyed to a self-normalised drive that gives the Null the same rhythm.
+  - e14 hands the distance to the choice.
+  - e15 keeps the rule but measures the drive against the world.
+  - Both replace hand-set premises (the radius rule, the self-normalised drive), as Moe decided.
+- **What I expect.** See 186–194. The batch takes about 4–5 h.
+
 ## 2026-12-09, evening: experiment 13, edges of the archive (offline readout; 179–184 scored)
 
 - **What changed.**

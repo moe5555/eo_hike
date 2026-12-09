@@ -189,6 +189,18 @@ class TwoEye:
         return {"raw": raw, "z": z, "contrib": contrib, "I": I, "I_long": I_long, "n_v1": npy(n_v1), "n_v1_z": npy(z_v1),
                 "e_max": e_max, "e_glance": e_glance, "n_crop": n_crop, "rank": rank, "enc": enc}
 
+    @torch.no_grad()
+    def novelty_raw(self, img: torch.Tensor) -> dict:
+        """Raw novelty of tiles against the memory, as score() computes it (grid: top-k crop mean; glance), without touching the
+        running norms, the memory or any random stream. The absolute yardstick of drive_signal novelty_abs (experiment 15)."""
+        enc = self.encode(img)
+        if self.mem_crop is None:
+            z = np.zeros(len(img))
+            return {"grid": z, "glance": z}
+        n_grid, _ = topk_mean(place_novelty(self._u(enc["zg"]), self._u(self.mem_crop), self.k_nn), self.k_top)
+        n_glance = knn_mean(self._u(enc["zl"]), self._u(self.mem_glance), self.k_nn)
+        return {"grid": n_grid.cpu().numpy().astype(np.float64), "glance": n_glance.cpu().numpy().astype(np.float64)}
+
     def log_choice(self, j: int, sc: dict) -> dict:
         """Per-step fields for the chosen offer: components, z, weights, contributions, shares and lifts (contribution at the choice
         minus its mean over the offers; the lifts sum to I_chosen - mean I), surprise per eye, the v1 shadow, the top crop."""

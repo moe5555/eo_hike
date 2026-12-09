@@ -47,7 +47,9 @@ HELDOUT_N, HELDOUT_SEED = 200, 12345
 # candidate. They hold their places so that a future draw there shifts nothing else.
 # Experiment 09 appends "compass" (the rotation of the eight bearings) and "radius" (jitter); a child's stream depends only on its position,
 # so appending leaves every earlier stream, and every classic walk, unchanged.
-RNG_STREAMS = ("start", "neighbours", "offers", "landing", "choice", "init", "crops", "replay", "daydream", "compass", "radius", "time")
+# Experiment 14 appends "mix" (the order of the mixed radii over the bearings): it is drawn only after the warm-up, so walks without
+# radius_mode mixed, and the first drive_warmup steps of a mixed walk, are unchanged.
+RNG_STREAMS = ("start", "neighbours", "offers", "landing", "choice", "init", "crops", "replay", "daydream", "compass", "radius", "time", "mix")
 # "time" (Moe 2026-11-13): the draw that thins the time offer (time_offer_p < 1); appended, so every earlier stream is unchanged
 
 
@@ -271,11 +273,11 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
 
     if cfg.get("rng_mode", "legacy") == "split":
         ss = dict(zip(RNG_STREAMS, np.random.SeedSequence(seed).spawn(len(RNG_STREAMS))))
-        r_offer, r_land, r_choice, r_compass, r_radius, r_time = (np.random.default_rng(ss[k]) for k in ("offers", "landing", "choice", "compass", "radius", "time"))
+        r_offer, r_land, r_choice, r_compass, r_radius, r_time, r_mix = (np.random.default_rng(ss[k]) for k in ("offers", "landing", "choice", "compass", "radius", "time", "mix"))
         torch.manual_seed(int(ss["init"].generate_state(1)[0]))
         gen, gen_replay, gen_dream = (torch.Generator(device=dev).manual_seed(int(ss[k].generate_state(1)[0])) for k in ("crops", "replay", "daydream"))
     else:
-        r_offer = r_land = r_choice = r_compass = r_radius = r_time = np.random.default_rng(seed)
+        r_offer = r_land = r_choice = r_compass = r_radius = r_time = r_mix = np.random.default_rng(seed)
         torch.manual_seed(seed)
         gen = gen_replay = gen_dream = torch.Generator(device=dev).manual_seed(seed)
     random_policy = cfg.get("policy", "curious") == "random"
@@ -302,7 +304,15 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         # first step the drive counts (Stage 1 round 2, finding 25): before it, the young network's "everything is new" is left out of both averages
         drive_start = int(cfg.get("drive_start", 0))
         sig = cfg.get("drive_signal", "interest_long")
-        assert sig in ("interest", "interest_long", "novelty", "progress", "surprise", "novelty_z", "progress_z"), sig
+        assert sig in ("interest", "interest_long", "novelty", "progress", "surprise", "novelty_z", "progress_z", "novelty_abs"), sig
+        # experiment 15: novelty_abs, the chosen tile's raw novelty against the novelty of the 200 held-out tiles (the world at large, as
+        # this eye sees it now): x = weighted mean over the eyes of log(n_chosen / median n_heldout); drive_norm raw, so d is its short average
+        assert sig != "novelty_abs" or (two and cfg.get("drive_norm") == "raw"), "novelty_abs needs eye grid | two_eye and drive_norm raw"
+        mode = cfg.get("radius_mode", "deterministic")
+        assert mode in ("deterministic", "jitter", "mixed"), mode
+        mixed = mode == "mixed"  # experiment 14: every step one offer at each of eight log-spaced radii; the choice sets the distance
+        assert not (mixed and cfg.get("radius_schedule")), "radius_mode mixed replaces the radius rule; no schedule"
+        mix_r = CP.mixed_radii(r_min, r_max) if mixed else None
         # the drive's two averages (Stage 1 report, finding 17): default to ema_alpha (the scorer's rate) and ema_alpha_long (the yardstick)
         a_short = float(cfg.get("drive_alpha_short", cfg["ema_alpha"]))
         a_long = float(cfg.get("drive_alpha_long", cfg.get("ema_alpha_long", 0.002)))
@@ -319,11 +329,14 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             sp = Path(str(cfg["radius_schedule"]).format(seed=seed))  # a {seed} in the path: one schedule per walk seed
             schedule = pd.read_csv(sp if sp.is_absolute() else ROOT / sp).radius_km.to_numpy(float)
             assert len(schedule) >= int(cfg["steps"]), f"radius_schedule has {len(schedule)} radii for {cfg['steps']} steps"
-        meta["compass"] = {"drive_signal": sig, "drive_alpha_short": a_short, "drive_alpha_long": a_long, "drive_start": drive_start, "r_min": r_min, "r_max": r_max, "delta": delta, "schedule": cfg.get("radius_schedule")}
+        meta["compass"] = {"drive_signal": sig, "drive_alpha_short": a_short, "drive_alpha_long": a_long, "drive_start": drive_start, "r_min": r_min, "r_max": r_max, "delta": delta, "schedule": cfg.get("radius_schedule"),
+                           "radius_mode": mode, "mixed_radii": None if mix_r is None else [round(float(v), 3) for v in mix_r]}
 
         def next_radius(step: int) -> float:
             if schedule is not None:
                 return float(schedule[step])
+            if mixed:  # the eight radii in a fresh order over the bearings (after the warm-up: r_min, as every compass walker)
+                return r_min if step <= warm else r_mix.permutation(mix_r)
             r = r_min if step <= warm else CP.radius(drive.d, r_min, r_max, delta, dead)
             if jitter and step > warm:
                 r = float(np.clip(r * np.exp(jitter * r_radius.standard_normal()), r_min, r_max))  # lognormal around r, kept in [r_min, r_max]
@@ -337,7 +350,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             return float(r_compass.uniform(0.0, 45.0)) if frame == "random" else float(r_compass.uniform(0.0, 360.0))
 
         def compass_offers(t: int, r: float, theta: float) -> tuple[list[int], dict]:
-            out, info = CP.offers(T.world, t, r, theta, max(snap_tol, snap_floor / r))
+            out, info = CP.offers(T.world, t, r, theta, np.maximum(snap_tol, snap_floor / np.asarray(r, float)) if mixed else max(snap_tol, snap_floor / r))
             if stack:  # a cell whose acquisitions have all been seen is no longer offered
                 keep = [c for c in out if visits.get(c, 0) < T.store.stack_len(c)]
                 info["exhausted"] = len(out) - len(keep)
@@ -387,10 +400,17 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
     steps_log, cand_log, held_log, land_log = [], [], [], []
     t0 = time.time()
 
+    yard = {"grid": np.nan, "glance": np.nan}  # experiment 15: median raw novelty of the held-out tiles, refreshed every heldout_every steps
+
     def heldout_eval(step):
         if two:
             eg, el = te.errors(held_x)
-            held_log.append({"step": step, "heldout_mse": float(eg.mean()), "heldout_mse_glance": float(el.mean())})
+            rec_h = {"step": step, "heldout_mse": float(eg.mean()), "heldout_mse_glance": float(el.mean())}
+            if compass and sig == "novelty_abs":
+                nr = te.novelty_raw(held_x)
+                yard.update(grid=float(np.median(nr["grid"])), glance=float(np.median(nr["glance"])))
+                rec_h.update(yard_grid=yard["grid"], yard_glance=yard["glance"])
+            held_log.append(rec_h)
             return
         held_log.append({"step": step, "heldout_mse": float(S.recon_err(model, held_x).mean())})
 
@@ -447,7 +467,8 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         return {"step": s1, "t": t, "clk": clk, "d_cur": d_cur, "cur_key": cur_key, "prev_key": prev_key, "came_from": came_from, "heading": heading,
                 "r_now": r_now, "theta_now": theta_now, "visits": visits, "te": te, "drive": drive, "norms": norms, "long_norms": long_norms,
                 "held_log": held_log, "forget_log": forget_log, "land_log": land_log,
-                "rng": {"offer": r_offer, "land": r_land, "choice": r_choice, "compass": r_compass, "radius": r_radius, "time": r_time},
+                "rng": {"offer": r_offer, "land": r_land, "choice": r_choice, "compass": r_compass, "radius": r_radius, "time": r_time, "mix": r_mix},
+                "yard": yard,
                 "linger": (linger_entry, linger_len, linger_end),
                 "torch_gen": {"crops": gen.get_state(), "replay": gen_replay.get_state(), "daydream": gen_dream.get_state()},
                 "torch_rng": torch.get_rng_state(), "elapsed": time.time() - t0, "meta": meta}
@@ -462,6 +483,8 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         held_log[:], forget_log[:], land_log[:] = R["held_log"], R["forget_log"], R["land_log"]
         r_offer, r_land, r_choice, r_compass, r_radius = (R["rng"][k] for k in ("offer", "land", "choice", "compass", "radius"))
         r_time = R["rng"].get("time", r_time)
+        r_mix = R["rng"].get("mix", r_mix)
+        yard.update(R.get("yard", {}))
         linger_entry, linger_len, linger_end = R.get("linger", (None, None, None))
         gen.set_state(R["torch_gen"]["crops"])
         gen_replay.set_state(R["torch_gen"]["replay"])
@@ -627,9 +650,11 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
                 cday = T.store.day_of(ka).astype(np.int64)
                 extra.update(image_key=ka, acq_rank=split_key(ka)[1], day=cday, clock_day=np.full(C, clk), offset_days=cday - clk, night=T.store.night_of(ka),
                              q_fill=cq[:, 0], q_cloud=cq[:, 1], q_dropped=cq[:, 2])
+            cslot = ({int(cc): float(r) for cc, r, w in zip(cinfo["cell"], cinfo["r_km"], cinfo["drop"]) if w == ""} if compass and mixed else {})
             for c in range(C):
                 cand_log.append({"step": step, "tile_idx": cands[c], "kind": kinds[c], "e": e[c], "n": n[c], "g": g[c], "e_z": ez[c], "n_z": nz[c], "g_z": gz[c], "I": I[c], "p": p[c], "chosen": c == j,
                                  **({"I_long": I_long[c], "bearing": c_bear[c], "cand_km": c_dist[c]} if compass else {}),
+                                 **({"slot_km": cslot.get(int(cands[c]), np.nan)} if compass and mixed else {}),
                                  **{k: v[c] for k, v in extra.items()}, **({"image_key": key_of(cands[c]), "acq_rank": visits.get(cands[c], 0)} if stack else {})})
         prev, t = t, cands[j]
         came_from = prev
@@ -643,8 +668,13 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             T.prefetch(t)
         if compass:
             # the drive after this step's choice sets the next radius; the next offers are known now, so fetching starts before training
-            x_drive = {"interest": I[j], "interest_long": I_long[j], "novelty": n[j], "progress": g[j], "surprise": e[j], "novelty_z": nz[j], "progress_z": gz[j]}[sig]
-            if step >= drive_start:
+            if sig == "novelty_abs":
+                ww = {k: te.w[k] for k in ("glance", "grid")}
+                ok = all(yard[k] > 0 and sc["raw"][k][j] > 0 for k in ww if ww[k])
+                x_drive = (sum(ww[k] * np.log(sc["raw"][k][j] / yard[k]) for k in ww if ww[k]) / sum(ww.values())) if ok else np.nan
+            else:
+                x_drive = {"interest": I[j], "interest_long": I_long[j], "novelty": n[j], "progress": g[j], "surprise": e[j], "novelty_z": nz[j], "progress_z": gz[j]}[sig]
+            if step >= drive_start and np.isfinite(x_drive):
                 drive.update(float(x_drive))
             if t != prev:
                 heading = float(CP.initial_bearing(lat[prev], lon[prev], lat[t], lon[t]))
@@ -725,6 +755,9 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         )
         if compass:
             dr = list(info_was["drop"])
+            if mixed:  # the radius of the offer taken (NaN after a fallback offer); the eight radii are in candidates.parquet (slot_km)
+                slot = {int(c): float(r) for c, r, w in zip(info_was["cell"], info_was["r_km"], info_was["drop"]) if w == ""}
+                r_was = slot.get(int(t), np.nan)
             rec.update(r_km=r_was, theta=theta_was, drive_x=float(x_drive), **{f"drive_{k}": v for k, v in drive.state().items() if k != "t"},
                        n_drop_far=dr.count("far"), n_drop_dup=dr.count("dup"), n_drop_self=dr.count("self"), heading=heading if heading is not None else np.nan,
                        **({"n_drop_exhausted": int(info_was.get("exhausted", 0))} if stack else {}))

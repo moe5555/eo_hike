@@ -38,6 +38,11 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - Three quarters of edges are scene boundaries within a pass, cut by one product per date.
   - 179, 180 and 183 wrong; 181 and 182 right; 185 (generation 1) open on the PC.
 
+- **Experiments 14 and 15 running** (started 2026-12-09 evening, `scripts/hikes_e14.sh`; predictions 186–194):
+  - e14 hands the distance to the choice: eight offers at 15–2,000 km each step.
+  - e15 measures the drive against the world (held-out novelty) instead of the walker's own past.
+  - Both run on the e12 mission world, 4 seeds per condition, with the current design's seeds 2–3 added as the comparison.
+
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
 

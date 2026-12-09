@@ -101,18 +101,22 @@ class LongNorm:
         return (x - self.mean) / (self.var**0.5 + 1e-8)
 
 
-def offers(world, t: int, r_km: float, theta_deg: float, snap_tol: float) -> tuple[list[int], dict]:
+def offers(world, t: int, r_km, theta_deg: float, snap_tol) -> tuple[list[int], dict]:
     """The compass offers from cell t at radius r_km, rotated by theta_deg, on a data.tile_store.World (its BallTree over the pool).
-    Returns (cells in bearing order, info) with info: the targets, each target's nearest cell and its distance, and why each was dropped."""
+    r_km and snap_tol are one value for all bearings, or one per bearing (radius_mode mixed, experiment 14).
+    Returns (cells in bearing order, info) with info: the targets, each target's nearest cell and its distance, why each was dropped,
+    and each bearing's radius."""
     la, lo = world.lat[t], world.lon[t]
     b = bearings(theta_deg)
-    tla, tlo = destination(np.full(N_BEARINGS, la), np.full(N_BEARINGS, lo), b, np.full(N_BEARINGS, r_km))
+    rk = np.broadcast_to(np.asarray(r_km, float), (N_BEARINGS,))
+    tol = np.broadcast_to(np.asarray(snap_tol, float), (N_BEARINGS,))
+    tla, tlo = destination(np.full(N_BEARINGS, la), np.full(N_BEARINGS, lo), b, np.array(rk))
     dist, ind = world.tree.query(np.radians(np.stack([tla, tlo], 1)), k=1)
     cell = world.pool[ind[:, 0]]
     snap_km = dist[:, 0] * EARTH_R_KM
     out, why = [], []
-    for c, s in zip(cell, snap_km):
-        if s > snap_tol * r_km:
+    for c, s, r, tl in zip(cell, snap_km, rk, tol):
+        if s > tl * r:
             why.append("far")
         elif c == t:
             why.append("self")
@@ -121,4 +125,9 @@ def offers(world, t: int, r_km: float, theta_deg: float, snap_tol: float) -> tup
         else:
             why.append("")
             out.append(int(c))
-    return out, {"bearing": b, "target_lat": tla, "target_lon": tlo, "cell": cell, "snap_km": snap_km, "drop": why}
+    return out, {"bearing": b, "target_lat": tla, "target_lon": tlo, "cell": cell, "snap_km": snap_km, "drop": why, "r_km": np.array(rk)}
+
+
+def mixed_radii(r_min: float, r_max: float) -> np.ndarray:
+    """radius_mode mixed (experiment 14): eight radii log-spaced from r_min to r_max, one per bearing."""
+    return r_min * (r_max / r_min) ** (np.arange(N_BEARINGS) / (N_BEARINGS - 1))
