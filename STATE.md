@@ -4,7 +4,7 @@ Rewritten by Claude Code at the end of every cycle. Last update: 2026-11-25, 20:
 ## RQ1:
 How do practices of moving without a predetermined destination, like wayfaring or the dérive, translate to an untasked, step-wise traversal of the planetary image, already cut into scenes, scan lines and tiles?
 
-- **The world** is the archive of one instrument, Landsat 1 (1972–78), with every acquisition of every cell, one product per date. It was rebuilt on the PC and proven identical to the Mac's world (`runs/g1/world_check.md`).
+- **The world** is the archive of one instrument, Landsat 1 (1972–78), with every acquisition of every cell, one product per date. It was rebuilt on the PC and proven identical to the Mac's world (`runs/landsat1/g1/world_check.md`).
 - **The archive shapes the traversal:**
   - from mid-1974, only ~422,000 of 1.47 M cells are ever imaged again;
   - there is a winter gap from November 1976 to January 1977;
@@ -78,11 +78,12 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **By eye:** G4-curious is grey-khaki under fine multicoloured scan lines, with a recurring teal lake with a red rim; G4-null is still more varied, but much stripier than G3-null.
 
 # Decisions taken since the last update, and why
+- **Moe, 2026-12-09:** `runs/` is sorted by world into `runs/landsat1/` and `runs/sentinel2/` (`scripts/sort_runs.py`), and the code paths on this branch follow it. Notes and reports keep their old paths as records.
 - **Moe, 2026-11-14:**
   - latent walks in G1: fresh walkers with the same config, z-sphere calibrated, snapshot as time, queued to start on their own;
   - the step observer is colour character, not pixel layout.
 - **Moe, 2026-11-16:** generation 2 only, then stop; 3,840 kimg; same rules as G1; "snapshot as time" in every generation.
-- **Moe, 2026-11-25:** end G5 now, no readouts. The pipeline is halted (`halt` in `runs/g1/pipeline_state.json`, plus a STOP file in the G5-curious run); the scheduled task stays enabled but does nothing.
+- **Moe, 2026-11-25:** end G5 now, no readouts. The pipeline is halted (`halt` in `runs/landsat1/g1/pipeline_state.json`, plus a STOP file in the G5-curious run); the scheduled task stays enabled but does nothing.
 - **Moe, 2026-11-24:** G5 at the same rules (a latent walk plus GAN training once more), queued after the upscaler.
 - **Moe, 2026-11-17:** G3 and G4 at the same rules; the calibration keeps the real 15 km reference; the time rule stays; the Landsat 1 upscaler after the last generation; then stop for review (`notes/brief_g2.md`, extension).
 - **Mine, within the run instruction:**
@@ -112,6 +113,8 @@ What do GANs trained recursively on these paths construct, and do their worlds d
 # Next milestone and its risk
 - **The run is stopped for review** (2026-11-25 20:00). Nothing is running on the GPU.
 - **Risks:**
+  - **The PC is not sorted yet.** After a pull, the pipeline and every G-script look for `runs/landsat1/g1/` and so on. Run `scripts/sort_runs.py` there (dry run first, then `--apply`) before anything else.
+  - **`sentinel-9band` still writes to `runs/<phase>`.** Its pilot and smoke walks of 2026-12-09 are now in `runs/sentinel2/`; that branch needs the same path fix before it resumes them.
   - **The scheduled task `eo_hike_g1` is still enabled** (disabling it was denied from this session). Clearing `halt` would restart the pipeline at the next 15-minute trigger.
   - **The GPU clock changed during the G5 run** (from about 1,200 to 1,815 MHz since about 18:00 on 2026-11-25; cause unknown). Check it before any further training.
   - One path, one seed per condition: every comparison across generations is a hint.

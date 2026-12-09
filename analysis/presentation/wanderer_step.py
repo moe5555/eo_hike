@@ -1,6 +1,6 @@
 """One step of the wanderer, drawn from a real logged step (for the class presentation, 2026-11-25).
 
-Everything shown comes from the logs of a dry run (runs/dryrun/curious/<walk>/): the nine offers at their logged bearings, their
+Everything shown comes from the logs of a dry run (runs/landsat1/dryrun/curious/<walk>/): the nine offers at their logged bearings, their
 interest and choice probability, the drawn offer, the chosen tile's crop novelties, the radius and the drive. Tiles are read through
 the store's one view (data.landsat1_store.render), fetched from Planetary Computer if not cached.
 
@@ -52,7 +52,7 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "notes/presentation/wanderer_step.png"))
     a = ap.parse_args()
 
-    run = ROOT / "runs/dryrun/curious" / a.walk
+    run = ROOT / "runs/landsat1/dryrun/curious" / a.walk
     cfg = yaml.safe_load((run / "config.yaml").read_text())
     c = pd.read_parquet(run / "candidates.parquet")
     s = pd.read_parquet(run / "steps.parquet").set_index("step")
@@ -220,7 +220,7 @@ def main() -> None:
 
     txt(X0, 0.055, "Then the same again from the new tile, until the clock reaches the end of the archive.",
         fontsize=11, va="top", color=INK)
-    txt(0.03, 0.018, f"Data: dry run {a.walk}, step {a.step} (runs/dryrun/curious/{a.walk}). In the dry runs the ninth offer came whenever a later pass existed; "
+    txt(0.03, 0.018, f"Data: dry run {a.walk}, step {a.step} (runs/landsat1/dryrun/curious/{a.walk}). In the dry runs the ninth offer came whenever a later pass existed; "
         f"in generation 1 it is thinned to q = 0.10. Distances drawn schematically; directions, interest and p as logged.",
         fontsize=8.5, color=MUTED)
 

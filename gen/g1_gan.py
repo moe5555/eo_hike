@@ -8,7 +8,7 @@ Run with .venv-sg (torch 2.14 + cu130, the StyleGAN env); the stages that compil
     scripts\\sg.bat gen/g1_gan.py train curious | null    # resumable: continues from the latest snapshot pair (pickle + training state)
     scripts\\sg.bat gen/g1_gan.py fid         # fid50k_full on the kept snapshots of each run (a training-health signal only)
     scripts\\sg.bat gen/g1_gan.py readouts    # samples, memorisation, diversity, colour and texture statistics, film assets
-    ... --test                               # the same on the TEST packages (runs/g1/test/), never trained on for real
+    ... --test                               # the same on the TEST packages (runs/landsat1/g1/test/), never trained on for real
 
 Set by hand here (every finding names them): N (the packages), q (the walks), the ESS target 0.5 N, the weight mapping exp(I / tau) with
 the start tile at the package's median, the kimg budget (from the measured rate), StyleGAN2-ADA cfg auto at 128 px (the repo's
@@ -55,12 +55,12 @@ class Paths:
         """gen 1: G1 on the real walks' packages (paths/g1); gen >= 2: the recursion, on the packages of the previous generation's latent
         walks (paths/g<gen>, scripts/g2_package.py). Everything else (code, settings, Inception cache) is shared."""
         self.test, self.gen = test, gen
-        base = ROOT / "runs" / f"g{gen}" / ("test" if test else "")
+        base = ROOT / "runs" / "landsat1" / f"g{gen}" / ("test" if test else "")
         self.pkg = (base / "paths") if test else ROOT / "paths" / f"g{gen}"
         self.gan = base / "gan"
         self.ds = self.gan / "datasets"
         self.notes = (base / "notes_gan") if test else ROOT / "notes" / f"gen{gen}" / "gan"
-        self.cache = ROOT / "runs" / "g1" / "dnnlib_cache"  # Inception and the reals' statistics; filled in Phase A (no network in Phase B)
+        self.cache = ROOT / "runs" / "landsat1" / "g1" / "dnnlib_cache"  # Inception and the reals' statistics; filled in Phase A (no network in Phase B)
 
     def run(self, cond: str) -> Path:
         return self.gan / cond
@@ -390,7 +390,7 @@ def _latest_kimg(run: Path) -> int:
 
 
 def train_mode(P: Paths) -> dict:
-    """runs/g1/gan/train_mode.json, set from the throughput probes (gen/g1_probe.py): concurrent (the brief's preference) or
+    """runs/landsat1/g1/gan/train_mode.json, set from the throughput probes (gen/g1_probe.py): concurrent (the brief's preference) or
     alternating (its fallback), and the per-round batch split. Default: concurrent, the repo's split."""
     f = P.gan / "train_mode.json"
     return json.loads(f.read_text()) if f.exists() else {"mode": "concurrent", "batch_gpu": None}
@@ -432,7 +432,7 @@ def cmd_throughput(P: Paths, kimg: int = 28, warm: int = 8) -> None:
 def cmd_budget(P: Paths) -> None:
     thr = json.loads((P.gan / "throughput.json").read_text())
     ds = json.loads((P.ds / "datasets.json").read_text())
-    rt = ROOT / "runs" / "g1" / "phase_a" / "readout_timing.json"  # measured in Phase A on the TEST snapshots (gen/g1_tests.py readouts)
+    rt = ROOT / "runs" / "landsat1" / "g1" / "phase_a" / "readout_timing.json"  # measured in Phase A on the TEST snapshots (gen/g1_tests.py readouts)
     readout_est_h = json.loads(rt.read_text())["projected_h"] if rt.exists() else 3.0
     readout_h = max(2.0, 1.5 * readout_est_h)
     ds_h = ds["seconds"] / 3600
@@ -458,14 +458,14 @@ def cmd_budget(P: Paths) -> None:
     e = ds.get("ess", {})
     day = time.strftime("%Y-%m-%d %H:%M")
     block = (f"\n## Generation 1, GAN Phase A measured (added {day} by the pipeline on the PC, before G1 training; nothing trained yet)\n\n"
-             f"Measured, not predicted (gen/g1_gan.py; runs/g1/gan/):\n"
+             f"Measured, not predicted (gen/g1_gan.py; runs/landsat1/g1/gan/):\n"
              f"- **Weights at ESS = 0.5 N:** tau = {e.get('tau', float('nan')):.3f}; ESS = {e.get('ess', float('nan')):.0f} ({e.get('ess_share', float('nan')):.3f} N); "
              f"limit with encounter counts alone {e.get('ess_limit_share', float('nan')):.3f} N; top 1 % of tiles {e.get('top1_share', float('nan')):.3f} of the weight, "
              f"top 10 % {e.get('top10_share', float('nan')):.3f}; max/median {e.get('max_over_median', float('nan')):.1f}.\n"
              f"- **Throughput:** {thr['sec_per_kimg_concurrent']:.2f} s/kimg per run, mode {b['mode']}"
              + (f" in chunks of {b['chunk_kimg']} kimg" if b["mode"] == "alternating" else "")
              + (f", batch split {b['batch_gpu']} per round" if b.get("batch_gpu") else "")
-             + " (cfg auto, 128 px; the probes: runs/g1/gan/probe.json); custom ops: "
+             + " (cfg auto, 128 px; the probes: runs/landsat1/g1/gan/probe.json); custom ops: "
              f"{ {c: r['custom_ops'] for c, r in thr['runs'].items()} }.\n"
              f"- **Budget:** {kimg:,} kimg per run (the same for both): datasets {ds_h:.2f} h + training {b['training_h']:.1f} h + readouts allowed {readout_h:.1f} h <= {BUDGET_H:.0f} h."
              + (f" {b['limitation']}." if kimg < 2000 else "") + "\n"
@@ -475,7 +475,7 @@ def cmd_budget(P: Paths) -> None:
     stf = ROOT / "STATE.md"
     s = stf.read_text(encoding="utf-8")
     line = (f"\n# GAN generation 1: the measured budget (the pipeline, {day})\n- {kimg:,} kimg per run, mode {b['mode']}, {thr['sec_per_kimg_concurrent']:.2f} s/kimg per run; "
-            f"tau {e.get('tau', float('nan')):.3f} at ESS 0.5 N; training starts now (tag g1-start). Details: runs/g1/gan/budget.json.\n")
+            f"tau {e.get('tau', float('nan')):.3f} at ESS 0.5 N; training starts now (tag g1-start). Details: runs/landsat1/g1/gan/budget.json.\n")
     stf.write_text(s + line, encoding="utf-8")
     r = subprocess.run(["git", "commit", "-m", f"generation 1: GAN Phase A measured (tau, throughput, budget {kimg} kimg); tag g1-start\n\n"
                         "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", "--", "notes/06_characters/expectations.md", "STATE.md"],
@@ -489,7 +489,7 @@ def cmd_inherit_budget(P: Paths) -> None:
     """gen >= 2 (Moe, 2026-11-16: "same as G1: 3,840 kimg"): the kimg, the kept snapshots and the training mode (alternating chunks of
     400 kimg) are taken from G1's measured budget, not re-measured; the training speed is the same (same architecture, size, GPU)."""
     assert P.gen >= 2
-    g1 = ROOT / "runs" / "g1" / "gan"
+    g1 = ROOT / "runs" / "landsat1" / "g1" / "gan"
     b = json.loads((g1 / "budget.json").read_text())
     b.update(inherited_from="g1", gen=P.gen, note=f"G{P.gen} trains at G1's budget (Moe, 2026-11-16); not re-measured")
     P.gan.mkdir(parents=True, exist_ok=True)
@@ -656,7 +656,7 @@ def cmd_readouts(P: Paths, n_samples: int = N_SAMPLES, video_s: int = 60) -> Non
             Image.fromarray(im).save(sd / f"seed{s:05d}.png")
         timing[f"{cond}_samples_s"] = round(time.time() - t1, 1)
         sheet([sd / f"seed{s:05d}.png" for s in list(SAMPLE_SEEDS)[:256]], run / "samples_contact256.png", cols=16)
-        if not P.test:  # the copy in the notes: 1024 px JPEG (git stays small); the full 2048 px PNG stays in runs/
+        if not P.test:  # the copy in the notes: 1024 px JPEG (git stays small); the full 2048 px PNG stays in runs/landsat1/
             Image.open(run / "samples_contact256.png").resize((1024, 1024), Image.Resampling.BOX).save(out / f"{cond}_samples_contact256.jpg", quality=90)
         # training set
         meta = pd.read_parquet(P.ds / f"{cond}_metadata.parquet")

@@ -4,11 +4,11 @@
 # starting in the same place would fetch the same tiles into the shared cache at the same moment.
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python
-until grep -q "all done" runs/hikes_2910.log 2>/dev/null; do sleep 60; done
+until grep -q "all done" runs/sentinel2/hikes_2910.log 2>/dev/null; do sleep 60; done
 for c in bored globalist; do
   echo "=== $(date '+%F %T') configs/06_characters/h2910_${c}_paris.yaml --seed 0"
   if $PY -m agent.walk configs/06_characters/h2910_${c}_paris.yaml --seed 0; then
-    $PY analysis/hike_viewer.py runs/h2910_${c}_paris_s0 2>&1 | grep '^\[hike\]'
+    $PY analysis/hike_viewer.py runs/sentinel2/h2910_${c}_paris_s0 2>&1 | grep '^\[hike\]'
   else
     echo "=== FAILED: h2910_${c}_paris"
   fi

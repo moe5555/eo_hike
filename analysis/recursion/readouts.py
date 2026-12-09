@@ -1,6 +1,6 @@
 """Across the recursion: each generation's GAN against the real world it descends from (predictions 165, 166, 169-173).
 
-For every generation g with saved samples (runs/g<g>/gan/<cond>/samples/seed00000-04999.png, the same seeds in every generation, psi 1):
+For every generation g with saved samples (runs/landsat1/g<g>/gan/<cond>/samples/seed00000-04999.png, the same seeds in every generation, psi 1):
 - coverage of the real world: precision and recall (k = 3 manifolds, 32 x 32 x 3 pixel space, L2; the GAN readouts' observer) against
   the real G1 package of the same condition (paths/g1/<cond>, 5,000 tiles drawn with seed 0), and against the generation's own
   training set (paths/g<g>/<cond>);
@@ -50,7 +50,7 @@ def main() -> None:
     for cond in CONDS:
         real = GG.down(tiles(ROOT / "paths" / "g1" / cond, N))
         for g in range(1, 20):
-            sd = ROOT / "runs" / f"g{g}" / "gan" / cond / "samples"
+            sd = ROOT / "runs" / "landsat1" / f"g{g}" / "gan" / cond / "samples"
             files = [sd / f"seed{s:05d}.png" for s in range(N)]
             if not sd.exists() or not all(f.exists() for f in files[:: 500]):
                 continue

@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 from agent import clock as CL  # noqa: E402
 
 WALKS = os.environ.get("WALK_TESTS") == "1"
-TEST_RUNS = ROOT / "runs" / "test"
+TEST_RUNS = ROOT / "runs" / "landsat1" / "test"
 
 
 class ClosestDate(unittest.TestCase):

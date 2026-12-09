@@ -1,8 +1,8 @@
 """The generation-1 path packages (notes/brief_landsat_v2_run.md, the handoff: "The path package (one per condition)").
 
-    python scripts/g1_package.py build curious                  # runs/gen1/curious/w*/ -> paths/g1/curious/
+    python scripts/g1_package.py build curious                  # runs/landsat1/gen1/curious/w*/ -> paths/g1/curious/
     python scripts/g1_package.py build null
-    python scripts/g1_package.py build curious --runs runs/smoke --out runs/g1/test/paths --n 60 --label TEST   # a throwaway test package
+    python scripts/g1_package.py build curious --runs runs/landsat1/smoke --out runs/landsat1/g1/test/paths --n 60 --label TEST   # a throwaway test package
 
 What it does, in the brief's words:
 - Encounters in walk order (w000, w001, ...): each walk's start tile first (step -1; never an offer, so its interest components are
@@ -246,7 +246,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["build"])
     ap.add_argument("cond", choices=["curious", "null"])
-    ap.add_argument("--runs", default=str(ROOT / "runs" / "gen1"))
+    ap.add_argument("--runs", default=str(ROOT / "runs" / "landsat1" / "gen1"))
     ap.add_argument("--out", default=str(ROOT / "paths" / "g1"))
     ap.add_argument("--n", type=int, default=N_DEFAULT)
     ap.add_argument("--label")

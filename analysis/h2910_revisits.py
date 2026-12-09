@@ -33,8 +33,8 @@ TOTAL_LABELS = ["never", "1", "2", "3-4", "5-6", ">6"]
 
 def load(run: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """-> steps and candidates, with each candidate's prior visits, counted as walk.py counts them (arrivals before this step)."""
-    s = pd.read_parquet(ROOT / "runs" / run / "steps.parquet")
-    c = pd.read_parquet(ROOT / "runs" / run / "candidates.parquet")
+    s = pd.read_parquet(ROOT / "runs" / "sentinel2" / run / "steps.parquet")
+    c = pd.read_parquet(ROOT / "runs" / "sentinel2" / run / "candidates.parquet")
     t = s.tile_idx.to_numpy()
     counts: dict[int, int] = {}
     prior = np.zeros(len(c), int)
@@ -232,7 +232,7 @@ def favourites(walks: dict[str, tuple[pd.DataFrame, pd.DataFrame]], min_visits: 
 
 if __name__ == "__main__":
     walks = {r: load(r) for r in RUNS}
-    assert all(yaml.safe_load((ROOT / "runs" / r / "config.yaml").read_text())["score_crops"] == "fixed" for r in RUNS)
+    assert all(yaml.safe_load((ROOT / "runs" / "sentinel2" / r / "config.yaml").read_text())["score_crops"] == "fixed" for r in RUNS)
     cands = pd.concat(c for _, c in walks.values())
     against_blind(walks)
     options(cands)

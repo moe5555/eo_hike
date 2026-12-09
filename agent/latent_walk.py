@@ -1,8 +1,8 @@
 """The first wanderers in a GAN's world (notes/brief_g1_latent_walks.md; Moe's decisions of 2026-11-14).
 
-    .venv-sg python agent/latent_walk.py calibrate curious|null    # alpha_min from a 15 km step of the real walks -> runs/g1/latent/<cond>/calibration.json
-    .venv-sg python agent/latent_walk.py walk curious|null         # the walk -> runs/g1/latent/<cond>/ (resumes from its checkpoint)
-    ... --test: the snapshots that exist now, GAN on the CPU, a few steps, q = 1, into runs/g1/latent_test/ (never a result)
+    .venv-sg python agent/latent_walk.py calibrate curious|null    # alpha_min from a 15 km step of the real walks -> runs/landsat1/g1/latent/<cond>/calibration.json
+    .venv-sg python agent/latent_walk.py walk curious|null         # the walk -> runs/landsat1/g1/latent/<cond>/ (resumes from its checkpoint)
+    ... --test: the snapshots that exist now, GAN on the CPU, a few steps, q = 1, into runs/landsat1/g1/latent_test/ (never a result)
 
 The world: positions are latents z on the sphere of radius sqrt(512); a tile is (z, snapshot), rendered by G_ema (psi 1, constant noise),
 128 px, upsampled bilinear to the walker's 256 px. The eight compass offers lie in a random 2-D plane through z, 45 degrees apart, rotated
@@ -49,11 +49,11 @@ GEN = 1  # the generation whose GANs are walked (--gen); 1 = G1 (the default, un
 
 
 def gan_dir() -> Path:
-    return ROOT / "runs" / f"g{GEN}" / "gan"
+    return ROOT / "runs" / "landsat1" / f"g{GEN}" / "gan"
 
 
 def out_dir(cond: str, test: bool) -> Path:
-    return ROOT / "runs" / f"g{GEN}" / ("latent_test" if test else "latent") / cond
+    return ROOT / "runs" / "landsat1" / f"g{GEN}" / ("latent_test" if test else "latent") / cond
 
 
 def kept_snapshots(cond: str, test: bool) -> list[int]:
@@ -75,7 +75,7 @@ class LatentWorld:
         import dnnlib
         import legacy
 
-        dnnlib.util.set_cache_dir(str(ROOT / "runs" / "g1" / "dnnlib_cache"))
+        dnnlib.util.set_cache_dir(str(ROOT / "runs" / "landsat1" / "g1" / "dnnlib_cache"))
         self.snaps, self.dev, self.dev_eye = snaps, dev_gan, dev_eye
         self.G = []
         for k in snaps:
@@ -198,7 +198,7 @@ def cmd_calibrate(cond: str, test: bool, dev_gan: str) -> dict:
     e = pd.read_parquet(pkg / "encounters.parquet")
     rk = []
     for wid, g in e.groupby("walk_id"):
-        s_ = pd.read_parquet(ROOT / "runs" / "gen1" / cond / wid.split("_")[-1] / "steps.parquet", columns=["step", "r_km"])
+        s_ = pd.read_parquet(ROOT / "runs" / "landsat1" / "gen1" / cond / wid.split("_")[-1] / "steps.parquet", columns=["step", "r_km"])
         rk.append(g.merge(s_, on="step", how="left"))
     e = pd.concat(rk).sort_values(["walk_id", "step"])
     prev = e.groupby("walk_id").tile.shift(1)

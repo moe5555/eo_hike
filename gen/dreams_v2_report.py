@@ -1,8 +1,8 @@
 """Dreams v2 report: score, select, memorisation search, sheets and the scores table.
 
-    python -m gen.dreams_v2 report runs/baseline_s0
+    python -m gen.dreams_v2 report runs/sentinel2/baseline_s0
 
-Reads runs/<run>/dreams_v2/samples/<model>/{pool,guided}.npy, writes into runs/<run>/dreams_v2/:
+Reads runs/sentinel2/<run>/dreams_v2/samples/<model>/{pool,guided}.npy, writes into runs/sentinel2/<run>/dreams_v2/:
 scores.csv, summary.csv, contact_sheet_<res>_<px>.png, v1_vs_v2.png, memorisation_<model>.png,
 novelty_strips.png.
 

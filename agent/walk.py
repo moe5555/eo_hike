@@ -7,7 +7,7 @@ boredom, no teleports.
     python -m agent.walk configs/01_first_walk/baseline.yaml --seed 1
     python -m agent.walk configs/01_first_walk/baseline.yaml --steps 50 --name smoke     # quick test
 
-Writes runs/<name>_s<seed>/: config.yaml, meta.json, steps.parquet, candidates.parquet,
+Writes runs/<world>/<name>_s<seed>/ (runs/landsat1/ or runs/sentinel2/, by the config's world; scripts/sort_runs.py): config.yaml, meta.json, steps.parquet, candidates.parquet,
 heldout.parquet, ckpt_*.pt, final.pt, archive.npz, daydreams/*.png.
 """
 
@@ -34,6 +34,13 @@ from agent.model import CH, LATENT, ConvAE
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 RUNS = ROOT / "runs"
+
+
+def runs_of(cfg: dict) -> Path:
+    """The world's run folder: runs/landsat1/ for the Landsat 1 mission and the single pass, runs/sentinel2/ for every other world."""
+    return RUNS / ("landsat1" if cfg.get("world", "regional") in ("landsat1", "landsat_pass") else "sentinel2")
+
+
 HELDOUT_N, HELDOUT_SEED = 200, 12345
 # rng_mode: split, one independent generator per decision, in this order (SeedSequence children depend only on their position).
 # "start" and "neighbours" draw nothing today: the start is the tile nearest start_lat/lon and every neighbour in radius is a
@@ -165,7 +172,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
     stop_after ends the process after the checkpoint at that step without finishing the walk (tests the resume)."""
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     seed = int(cfg["seed"])
-    out = Path(out) if out is not None else RUNS / f"{name}_s{seed}"
+    out = Path(out) if out is not None else runs_of(cfg) / f"{name}_s{seed}"
     (out / "daydreams").mkdir(parents=True, exist_ok=True)
     if not resume:
         for f in list(out.glob("*.pt")) + list((out / "daydreams").glob("*.png")) + list((out / "parts").glob("*")) + list((out / "contact").glob("*")):
@@ -218,7 +225,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         assert ckpt_every % render_every == 0, "renders are drawn from the steps in memory: render_every must divide ckpt_every"
         parts = out / "parts"
         (out / "contact").mkdir(exist_ok=True)
-        pin = T.store.cache / "pins" / ("_".join(out.resolve().relative_to(RUNS.resolve()).parts) + ".txt")  # data/cache_cap.py never evicts these
+        pin = T.store.cache / "pins" / ("_".join(out.resolve().relative_to(runs_of(cfg).resolve()).parts) + ".txt")  # data/cache_cap.py never evicts these
         pin.parent.mkdir(parents=True, exist_ok=True)
         meta["clock"] = {"t_end": CL.to_date(t_end), "cap": cap, "start_idx": t, "start_cell": str(idx.grid_cell[t]), "start_clock": CL.to_date(clk), "tile_cap": tile_cap,
                          "time_offer_p": q_time, "linger_from": cfg.get("linger_from"),
@@ -859,7 +866,7 @@ def main() -> None:
     ap.add_argument("--name")
     # brief v2: one wanderer per start cell of the shared start list; the walk number is its row (0-based) and its seed
     ap.add_argument("--walk", type=int, help="row of the config's start_list: the start cell; seed = walk unless --seed")
-    ap.add_argument("--phase", default="gen1", help="runs/<phase>/<condition>/w<walk>/ (dryrun | gen1 | smoke | test)")
+    ap.add_argument("--phase", default="gen1", help="runs/landsat1/<phase>/<condition>/w<walk>/ (dryrun | gen1 | smoke | test)")
     ap.add_argument("--resume", action="store_true", help="continue from the walk's last checkpoint (resume.pt)")
     ap.add_argument("--stop-after", type=int, help="tests: end the process after the checkpoint at this step")
     ap.add_argument("--tile-cap", type=int, help="also end the walk at this many distinct tiles (end reason `tiles`)")
@@ -885,7 +892,7 @@ def main() -> None:
         cfg["start_idx"] = int(sl.idx.iloc[a.walk])
         cfg["seed"] = a.walk if a.seed is None else a.seed
         cfg["walk_id"] = f"{cfg['condition']}_w{a.walk:03d}"
-        run(cfg, cfg["walk_id"], RUNS / a.phase / cfg["condition"] / f"w{a.walk:03d}", resume=a.resume, stop_after=a.stop_after)
+        run(cfg, cfg["walk_id"], runs_of(cfg) / a.phase / cfg["condition"] / f"w{a.walk:03d}", resume=a.resume, stop_after=a.stop_after)
         return
     run(cfg, a.name or Path(a.config).stem)
 

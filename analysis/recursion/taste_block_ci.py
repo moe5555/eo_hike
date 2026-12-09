@@ -35,7 +35,7 @@ def main() -> None:
     rows = []
     for g in range(1, 20):
         for cond in ("curious", "null"):
-            f = ROOT / "runs" / f"g{g}" / "latent" / cond / "offers.parquet"
+            f = ROOT / "runs" / "landsat1" / f"g{g}" / "latent" / cond / "offers.parquet"
             if not f.exists():
                 continue
             o = pd.read_parquet(f)

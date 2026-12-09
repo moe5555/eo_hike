@@ -34,7 +34,7 @@ from gen.train_ddpm import random_crops
 tiles_all = np.load(ROOT/'data/tiles.npy', mmap_mode='r')
 idx = pd.read_parquet(ROOT/'data/tiles.parquet')
 SETS = ['path_weighted', 'path_uniform', 'random_uniform']
-agents = sorted(p.name for p in (ROOT/'runs/ddpm').iterdir() if all((p/s/'samples.npy').exists() for s in SETS))
+agents = sorted(p.name for p in (ROOT/'runs/sentinel2/ddpm').iterdir() if all((p/s/'samples.npy').exists() for s in SETS))
 print('agents with all three models:', agents)
 pd.set_option('display.precision', 4, 'display.width', 200)
 dev = 'cuda'
@@ -53,7 +53,7 @@ def real_crops(agent, s, n, seed):
     x = random_crops(t, torch.multinomial(w, n, replacement=True, generator=g), g)
     return ((x + 1) * 127.5).round().clamp(0, 255).byte().permute(0, 2, 3, 1).cpu().numpy()
 
-samples = {a: {s: np.load(ROOT/f'runs/ddpm/{a}/{s}/samples.npy') for s in SETS} for a in agents}
+samples = {a: {s: np.load(ROOT/f'runs/sentinel2/ddpm/{a}/{s}/samples.npy') for s in SETS} for a in agents}
 reals = {a: {s: real_crops(a, s, 64, 1) for s in SETS} for a in agents}
 for a in agents:
     print(a, json.loads((ROOT/f'data/sets/{a}/info.json').read_text()))

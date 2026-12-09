@@ -1,7 +1,7 @@
 """The logic of the generation-1 supervisor (scripts/g1_pipeline.py reloads this file whenever it changes). One call of tick() looks at
-the state on disk, acts (starts, restarts, stops processes; starts the next stage), and rewrites runs/g1/STATUS.md.
+the state on disk, acts (starts, restarts, stops processes; starts the next stage), and rewrites runs/landsat1/g1/STATUS.md.
 
-Stages, in order, each finished by a marker in runs/g1/markers/<stage>.done:
+Stages, in order, each finished by a marker in runs/landsat1/g1/markers/<stage>.done:
   walks          brief v2 section 7: curious w000 and Null w000 side by side; a condition gets w001, w002, ... only while its pooled
                  unique tiles (start tiles included, as the package counts them) are below N when its last walk ends. Every walk runs
                  to its own end (linger, time or capped). Configs as committed (configs/gen1/*.yaml), CPU, 3 threads (the Mac's setting).
@@ -36,10 +36,10 @@ from pathlib import Path
 import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
-G1 = ROOT / "runs" / "g1"
+G1 = ROOT / "runs" / "landsat1" / "g1"
 MARK, JOBS, LOGS = G1 / "markers", G1 / "jobs", G1 / "logs"
 STATE_F, STATUS_F, EVENTS_F, GPU_F = G1 / "pipeline_state.json", G1 / "STATUS.md", G1 / "events.log", G1 / "gpu_log.csv"
-WALK_RUNS = ROOT / "runs" / "gen1"
+WALK_RUNS = ROOT / "runs" / "landsat1" / "gen1"
 PY_WALK = str(ROOT / ".venv" / "Scripts" / "python.exe")
 PY_SG = str(ROOT / ".venv-sg" / "Scripts" / "python.exe")
 SG_BAT = str(ROOT / "scripts" / "sg.bat")
@@ -161,7 +161,7 @@ def kill_tree(pid: int) -> None:
 
 
 def spawn(name: str, cmd: list[str], log: Path, env_extra: dict | None = None, python: str = PY_WALK) -> int:
-    """Start a job through scripts/g1_job.py (it records the exit code in runs/g1/jobs/<name>.exit). Detached from the supervisor."""
+    """Start a job through scripts/g1_job.py (it records the exit code in runs/landsat1/g1/jobs/<name>.exit). Detached from the supervisor."""
     env = {**os.environ, **(env_extra or {})}
     argv = [python, str(ROOT / "scripts" / "g1_job.py"), name, str(log), "--", *cmd]
     (JOBS / f"{name}.exit").unlink(missing_ok=True)
@@ -476,7 +476,7 @@ def stage_simple(st: dict, act: bool, stage: str, cmd: list[str], *, python: str
         if fatal:
             ex = job_exit(stage)
             if stage == "datasets" and ex and ex["rc"] == 3:
-                st["halt"] = "ESS = 0.5 N can't be reached for the curious package: neither GAN is trained (runs/g1/gan/ess.json)"
+                st["halt"] = "ESS = 0.5 N can't be reached for the curious package: neither GAN is trained (runs/landsat1/g1/gan/ess.json)"
             else:
                 st["halt"] = f"stage {stage} failed {attempts} times; see {LOGS / f'{stage}.log'}"
         else:
@@ -516,12 +516,12 @@ def stage_g2_packages(st: dict, act: bool, gen: int = 2) -> None:
     if all(r == "ok" for r in res.values()):
         mark(f"g{gen}_packages")
     elif any(r == "failed" for r in res.values()):
-        st["halt"] = f"G{gen} packages failed ({res}); see runs/g1/logs/g{gen}_package_*.log. G{gen} is not trained."
+        st["halt"] = f"G{gen} packages failed ({res}); see runs/landsat1/g1/logs/g{gen}_package_*.log. G{gen} is not trained."
 
 
 def gan_kimg(cond: str, gen: int = 1) -> int:
     """kimg of a run's latest complete snapshot pair (pickle + training state)."""
-    run = ROOT / "runs" / f"g{gen}" / "gan" / cond
+    run = ROOT / "runs" / "landsat1" / f"g{gen}" / "gan" / cond
     ks = sorted(int(p.stem.split("-")[-1]) for p in run.glob("network-snapshot-*.pkl") if (run / f"training-state-{p.stem.split('-')[-1]}.pt").exists())
     return ks[-1] if ks else 0
 
@@ -547,7 +547,7 @@ def stage_gen(st: dict, act: bool, stage: str) -> None:
     elif step == "budget":
         stage_simple(st, act, stage, ["gen/g1_gan.py", "inherit_budget", "--gen", G], attempts=1)
     elif step == "train":
-        stage_train_alternating(st, act, json.loads((ROOT / "runs" / g / "gan" / "budget.json").read_text()), gen=gen, stage=stage)
+        stage_train_alternating(st, act, json.loads((ROOT / "runs" / "landsat1" / g / "gan" / "budget.json").read_text()), gen=gen, stage=stage)
     elif step == "fid":
         stage_simple(st, act, stage, ["gen/g1_gan.py", "fid", "--gen", G], sg=True, fatal=False, attempts=2)
     elif step == "readouts":
@@ -555,8 +555,8 @@ def stage_gen(st: dict, act: bool, stage: str) -> None:
         if marked(stage):
             (ROOT / "notes" / f"gen{gen}" / "gan").mkdir(parents=True, exist_ok=True)
             for f in ("budget.json", "ess.json", "fid.json"):
-                if (ROOT / "runs" / g / "gan" / f).exists():
-                    shutil.copyfile(ROOT / "runs" / g / "gan" / f, ROOT / "notes" / f"gen{gen}" / "gan" / f)
+                if (ROOT / "runs" / "landsat1" / g / "gan" / f).exists():
+                    shutil.copyfile(ROOT / "runs" / "landsat1" / g / "gan" / f, ROOT / "notes" / f"gen{gen}" / "gan" / f)
             event(f"commit: {commit([f'notes/gen{gen}/gan'], f'generation {gen}: the GAN readouts (tables, small figures, budget, ESS, FID), written by the pipeline')}")
     elif step == "latent_walks":
         stage_latent_walks(st, act, gen=gen, stage=stage)
@@ -571,7 +571,7 @@ def stage_train_alternating(st: dict, act: bool, b: dict, gen: int = 1, stage: s
     """The brief's fallback when concurrency is ruled out: one run at a time, in alternating chunks of equal kimg (the run that is
     behind goes next; curious first on a tie), each resumed exactly from its last snapshot. Both end at the same kimg."""
     K, chunk = int(b["kimg"]), int(b["chunk_kimg"])
-    gan = ROOT / "runs" / f"g{gen}" / "gan"  # gen >= 2: the recursion (jobs g<gen>train_<cond>_<until>)
+    gan = ROOT / "runs" / "landsat1" / f"g{gen}" / "gan"  # gen >= 2: the recursion (jobs g<gen>train_<cond>_<until>)
     pre = "train_" if gen == 1 else f"g{gen}train_"
     done = {c: (gan / c / "FINISHED").exists() for c in CONDS}
     failed = {c: st.get(f"{pre}{c}_failed") for c in CONDS}
@@ -615,7 +615,7 @@ def stage_train(st: dict, act: bool) -> None:
         return
     res = {}
     for cond in CONDS:
-        fin = ROOT / "runs" / "g1" / "gan" / cond / "FINISHED"
+        fin = ROOT / "runs" / "landsat1" / "g1" / "gan" / cond / "FINISHED"
         if fin.exists():
             res[cond] = "ok"
             continue
@@ -631,7 +631,7 @@ def stage_train(st: dict, act: bool) -> None:
     # the disk: below 20 GB, every run stops after its next snapshot (gen/g1_gan.py polls the STOP file)
     if free_gb() < MIN_FREE_GAN_GB and act:
         for cond in CONDS:
-            s = ROOT / "runs" / "g1" / "gan" / cond / "STOP"
+            s = ROOT / "runs" / "landsat1" / "g1" / "gan" / cond / "STOP"
             if not s.exists() and (s.parent).exists():
                 s.write_text(now())
                 event(f"disk under {MIN_FREE_GAN_GB} GB: {cond} stops after its next snapshot")
@@ -643,14 +643,14 @@ def stage_train(st: dict, act: bool) -> None:
 
 # -- status ----------------------------------------------------------------------------------------------------------------------
 def status(st: dict, stage: str) -> None:
-    L = [f"# Generation 1 on the PC: STATUS", "", f"Last update: {now()} (the supervisor rewrites this every minute; history in runs/g1/events.log)", ""]
+    L = [f"# Generation 1 on the PC: STATUS", "", f"Last update: {now()} (the supervisor rewrites this every minute; history in runs/landsat1/g1/events.log)", ""]
     if st.get("halt"):
         L += ["## HALTED", "", st["halt"], ""]
     L += [f"**Stage:** {stage}  ", f"**Stages done:** {', '.join(s for s in STAGES if marked(s)) or 'none'}  ",
           f"**Disk free:** {st.get('free_gb')} GB on E: (walks stop under {MIN_FREE_WALK_GB} GB, training under {MIN_FREE_GAN_GB} GB)  ",
           f"**.git/objects:** {st.get('git_mb')} MB (start {st.get('git_mb_base')} MB)  ",
           f"**GPU:** {st.get('gpu_last', '?')} (timestamp, temp C, SM MHz, max, util %, mem, W, throttle)  ",
-          f"**World:** rebuilt from git and checked against the Mac (runs/g1/world_check.md)", ""]
+          f"**World:** rebuilt from git and checked against the Mac (runs/landsat1/g1/world_check.md)", ""]
     L += ["## Walks (q = 0.10, lingering from 1977-01-01, T_end 1977-12-20, guard 40,000; CPU, 3 threads)", "",
           "| walk | status | steps | clock | unique tiles | restarts | ETA | end |", "|---|---|---|---|---|---|---|---|"]
     for cond, ws in st["walks"].items():
@@ -669,7 +669,7 @@ def status(st: dict, stage: str) -> None:
                      f"{fin.get('end_reason', '')}{' (pooled ' + format(w['pooled_after'], ',') + ')' if 'pooled_after' in w else ''} |")
     L.append("")
     for gen in (1, *GENS):
-        gs = ROOT / "runs" / f"g{gen}" / "gan" / "status.json"
+        gs = ROOT / "runs" / "landsat1" / f"g{gen}" / "gan" / "status.json"
         if not gs.exists():
             continue
         try:
@@ -678,7 +678,7 @@ def status(st: dict, stage: str) -> None:
             for cond, v in g.get("runs", {}).items():
                 L.append(f"| {cond} | {v.get('kimg')} | {v.get('target')} | {v.get('sec_per_kimg')} | {v.get('eta')} | {v.get('augment_p')} | "
                          f"{v.get('fid', '-')} | {v.get('snapshot')} |")
-            L += ["", f"Latest fakes: runs/g{gen}/gan/<run>/latest_fakes.png. {g.get('note', '')}", ""]
+            L += ["", f"Latest fakes: runs/landsat1/g{gen}/gan/<run>/latest_fakes.png. {g.get('note', '')}", ""]
         except (json.JSONDecodeError, OSError):
             pass
     lat = [(f"{pre}{c}", LOGS / f"{pre}latent_walk_{c}.log") for pre in ("", *(f"g{g}" for g in GENS)) for c in CONDS if (LOGS / f"{pre}latent_walk_{c}.log").exists()]
@@ -712,7 +712,7 @@ def tick(act: bool = True) -> str | None:
             j = st["jobs"].get(name)
             if j and job_alive(name, j):
                 kill_tree(j["pid"])
-                event(f"job {name} killed on request (runs/g1/KILL_JOBS)")
+                event(f"job {name} killed on request (runs/landsat1/g1/KILL_JOBS)")
             if j is not None:
                 st["jobs"].pop(name)  # forgotten: a later tick starts it afresh, attempts reset
         kf.unlink()
@@ -723,7 +723,7 @@ def tick(act: bool = True) -> str | None:
         event("PAUSE older than 3 h: removed, the pipeline goes on")
     if pf.exists():  # a hand on the controls (Claude Code, attended): status only, nothing is started or restarted
         act = False
-        event("paused (runs/g1/PAUSE): status only") if not st.get("paused_logged") else None
+        event("paused (runs/landsat1/g1/PAUSE): status only") if not st.get("paused_logged") else None
         st["paused_logged"] = True
         save_state(st)
     else:

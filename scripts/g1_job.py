@@ -1,4 +1,4 @@
-"""Runs one pipeline job and records how it ended (scripts/g1_pipeline.py): runs/g1/jobs/<name>.exit holds the exit code.
+"""Runs one pipeline job and records how it ended (scripts/g1_pipeline.py): runs/landsat1/g1/jobs/<name>.exit holds the exit code.
 
     python scripts/g1_job.py <name> <log> -- <command ...>
 
@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JOBS = ROOT / "runs" / "g1" / "jobs"
+JOBS = ROOT / "runs" / "landsat1" / "g1" / "jobs"
 
 
 def main() -> None:

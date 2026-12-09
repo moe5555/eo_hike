@@ -1,9 +1,9 @@
 """Pooled distinct tiles of a condition's walks (brief v2, 7: walk start cells in order until the pooled tiles reach N).
 
-    python scripts/pool_tiles.py runs/long/curious      # prints one integer
+    python scripts/pool_tiles.py runs/landsat1/long/curious      # prints one integer
 
 Finished walks (walk.json) count by the union of the image keys they stood on; a running walk adds the last `uniq` its log printed
-(runs/<phase>/logs/<condition>_w<k>.log), so a new walk is started only while finished + running stay below N.
+(runs/landsat1/<phase>/logs/<condition>_w<k>.log), so a new walk is started only while finished + running stay below N.
 """
 
 from __future__ import annotations

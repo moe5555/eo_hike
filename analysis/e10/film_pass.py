@@ -1,10 +1,10 @@
 """A film of one walk on a Landsat pass world (world: landsat_pass): the tile the walker stands on, where it is in the satellite's strip,
 the eight offers around it, and the drive that sets how far it looks.
 
-    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0                       # runs/e10_films/<run>.mp4 + contact sheet
+    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0                       # runs/landsat1/e10_films/<run>.mp4 + contact sheet
     python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0 --steps 300 --sec-per-step 0.3
-    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0 --preview 0 150 299   # PNG frames in runs/e10_films/preview/, no film
-    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0 --tile-only           # runs/e10_films/<run>_tile.mp4: only the tile, centred on black
+    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0 --preview 0 150 299   # PNG frames in runs/landsat1/e10_films/preview/, no film
+    python analysis/e10/film_pass.py e10_pass_5km_sqrt_s0 --tile-only           # runs/landsat1/e10_films/<run>_tile.mp4: only the tile, centred on black
 
 --tile-only: each frame is the walker's tile alone (same image, same 720 px), centred on black; same timing, no text, maps or plots,
 no contact sheet. Works with --preview too.
@@ -17,7 +17,7 @@ probability, the chosen one filled), the line the last 60 steps. The film opens 
 the satellite saw this cell, the radius and drive over the walk so far.
 
 The global film (analysis/e09/film.py) draws a world map; a 185 km strip on it would be a hairline, so the pass gets its own layout.
-Films go to runs/e10_films/ (git-ignored); the contact sheet (every 25th step) to notes/10_landsat_pass/results/films/.
+Films go to runs/landsat1/e10_films/ (git-ignored); the contact sheet (every 25th step) to notes/10_landsat_pass/results/films/.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from data.tile_store import open_store  # noqa: E402
 
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "landsat1"
 FILMS = RUNS / "e10_films"
 SHEETS = ROOT / "notes" / "10_landsat_pass" / "results" / "films"
 W, H, TILE, PAD = 1280, 720, 720, 16
@@ -306,7 +306,7 @@ def main() -> None:
     ap.add_argument("--steps", type=int, default=None, help="film only the first N steps")
     ap.add_argument("--sec-per-step", type=float, default=0.3)
     ap.add_argument("--fps", type=int, default=30)
-    ap.add_argument("--preview", type=int, nargs="+", help="save these steps as PNG in runs/e10_films/preview/, and no film")
+    ap.add_argument("--preview", type=int, nargs="+", help="save these steps as PNG in runs/landsat1/e10_films/preview/, and no film")
     ap.add_argument("--tile-only", action="store_true", help="only the walker's tile, centred on black; writes <run>_tile.mp4, no contact sheet")
     a = ap.parse_args()
     render(a.run, a.steps, a.sec_per_step, a.fps, a.preview, a.tile_only)

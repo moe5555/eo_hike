@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 RUN=${1:-baseline_s0}
 PY=.venv/Scripts/python.exe
-M=runs/$RUN/dreams_v2/models
+M=runs/sentinel2/$RUN/dreams_v2/models
 mkdir -p "$M"
 for s in path_weighted random_uniform; do
   $PY -m gen.train_ddpm data/sets/$RUN $s --bank data/crops/10m_64.npz --out $M/10m_64_$s --amp fp16 --steps 15000

@@ -3,7 +3,7 @@
     scripts\\sg.bat gen/g1_probe.py single            # curious alone, 20 kimg
     scripts\\sg.bat gen/g1_probe.py concurrent16      # both concurrently with batch_gpu 16 (two rounds of 16 per batch of 32), 20 kimg each
 
-Throwaway runs in runs/g1/gan/probe/ (deleted afterwards); results appended to runs/g1/gan/probe.json. sec/kimg over ticks after 8 kimg.
+Throwaway runs in runs/landsat1/g1/gan/probe/ (deleted afterwards); results appended to runs/landsat1/g1/gan/probe.json. sec/kimg over ticks after 8 kimg.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "runs" / "g1" / "gan" / "probe"
+OUT = ROOT / "runs" / "landsat1" / "g1" / "gan" / "probe"
 
 
 def run(conds, kimg=20, env_extra=None):
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     what = sys.argv[1]
     r = {"single": lambda: run(["curious"]), "concurrent32": lambda: run(["curious", "null"]),
          "concurrent16": lambda: run(["curious", "null"], env_extra={"G1_BATCH_GPU": "16"})}[what]()
-    f = ROOT / "runs" / "g1" / "gan" / "probe.json"
+    f = ROOT / "runs" / "landsat1" / "g1" / "gan" / "probe.json"
     allr = json.loads(f.read_text()) if f.exists() else []
     allr.append(r)
     f.write_text(json.dumps(allr, indent=1))

@@ -2,6 +2,18 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-09: runs/ sorted by world (Moe)
+
+- **What changed.**
+  - `runs/` now has two folders: `runs/landsat1/` holds the Landsat 1 mission and the single 1972 pass (e10, e12, e12_l1, the v2 dry runs, long, test, smoke, and on the PC g1–g5, gen1 and upscaler). `runs/sentinel2/` holds the Major TOM Sentinel-2 work (h2910, h0111, e08, e09, global, ddpm, the baselines) and the nine-band walks of `sentinel-9band` (pilot, smoke). On the Mac: 47 entries in landsat1, 316 in sentinel2, none left over.
+  - `runs/smoke` held walks from both worlds and was split condition by condition: curious and null of 2026-11-12 went to landsat1, geo_* and thread_* of 2026-12-09 to sentinel2.
+  - `scripts/sort_runs.py` does the sort. It reads the world from each run's `config.yaml` and falls back to name rules. Without `--apply` it only prints.
+  - The run paths in 68 scripts on this branch were rewritten to the new folders. `agent/walk.py` picks the folder from the config's world (`runs_of`). Cache pin names are unchanged. Tests: 28 run, OK (8 skipped, which need real walks).
+- **Why this approach.** Moe chose to move the runs and fix the code paths, not to keep links or a sorted view. The single pass sits with Landsat 1 because it is Landsat 1 imagery, and e12 ran both worlds side by side. Notes, reports and the package manifests keep the paths as they were written: they are records, and no code reads them.
+- **What I expect.**
+  - **The PC breaks until it is sorted too.** After a pull, `scripts/g1_pipeline.py` looks for `runs/landsat1/g1/`. Run `python scripts/sort_runs.py`, check the list, then `--apply`, before the scheduled task fires again. The pipeline is halted, so nothing should start in the meantime.
+  - **`sentinel-9band` still writes to `runs/<phase>`** (`agent/walk9.py`, `scripts/nineband_walks.py`). Its pilot and smoke walks are now in `runs/sentinel2/`; that branch needs the same fix before it resumes them.
+
 ## 2026-11-25, evening: G5 ended early (Moe); pipeline halted for review
 
 - **What changed.**

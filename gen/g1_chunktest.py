@@ -1,6 +1,6 @@
 """Test of alternating-chunk training (2026-11-14): one run in chunks to 8, 16, then 24 kimg in a scratch folder, each chunk a new process
 resuming from the last snapshot pair. Checks: each chunk stops at the first tick past its boundary; Adam's step counters and the batch index
-equal an uninterrupted run; kimg and augment p continue. Result -> runs/g1/phase_a/chunk_test.json; the scratch folder is deleted."""
+equal an uninterrupted run; kimg and augment p continue. Result -> runs/landsat1/g1/phase_a/chunk_test.json; the scratch folder is deleted."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "runs" / "g1" / "gan" / "chunktest_curious"
+RUN = ROOT / "runs" / "landsat1" / "g1" / "gan" / "chunktest_curious"
 
 
 def main() -> None:
@@ -41,7 +41,7 @@ def main() -> None:
     passed = (finished and all(v["ok"] for v in chk.values()) and out[0]["result"].endswith("aborted") and out[1]["result"].endswith("aborted")
               and out[2]["result"].endswith("finished") and 12 in out[0]["states_after"] and 20 in out[1]["states_after"])
     r = {"passed": bool(passed), "chunks": out, "kimg_ticks": kimg, "augment_ticks": aug, "states": chk, "finished": finished}
-    (ROOT / "runs" / "g1" / "phase_a" / "chunk_test.json").write_text(json.dumps(r, indent=1))
+    (ROOT / "runs" / "landsat1" / "g1" / "phase_a" / "chunk_test.json").write_text(json.dumps(r, indent=1))
     print(json.dumps(r)[:2500])
     if passed:
         shutil.rmtree(RUN, ignore_errors=True)

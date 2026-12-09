@@ -1,7 +1,7 @@
 """Readouts of the G1 latent walks (notes/brief_g1_latent_walks.md): each wanderer in its own GAN's world.
 
-Inputs: runs/g1/latent/<cond>/ (steps.parquet, offers.parquet, walk.json, meta.json, calibration.json, tiles/).
-Outputs: notes/gen1/latent/ (small tables and figures; --test writes to runs/g1/latent_test/readouts/ instead).
+Inputs: runs/landsat1/g1/latent/<cond>/ (steps.parquet, offers.parquet, walk.json, meta.json, calibration.json, tiles/).
+Outputs: notes/gen1/latent/ (small tables and figures; --test writes to runs/landsat1/g1/latent_test/readouts/ instead).
 
 - time: steps per snapshot, the step each snapshot is first reached, waits, how often a time offer came through;
 - movement: alpha over the walk against the drive, the angle of each step and from the start;
@@ -59,7 +59,7 @@ def main() -> None:
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--gen", type=int, default=1)  # which generation's latent walks
     a = ap.parse_args()
-    base = ROOT / "runs" / f"g{a.gen}" / ("latent_test" if a.test else "latent")
+    base = ROOT / "runs" / "landsat1" / f"g{a.gen}" / ("latent_test" if a.test else "latent")
     out = base / "readouts" if a.test else ROOT / "notes" / f"gen{a.gen}" / "latent"
     out.mkdir(parents=True, exist_ok=True)
     W = {c: load(base, c) for c in CONDS if (base / c / "walk.json").exists()}

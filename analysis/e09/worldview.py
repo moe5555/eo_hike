@@ -51,7 +51,7 @@ sys.path.insert(0, str(ROOT))
 from agent import signals as S  # noqa: E402
 from agent.model import CH, LATENT, ConvAE  # noqa: E402
 
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "sentinel2"
 DATA = ROOT / "data"
 OUT = ROOT / "notes" / "09_compass" / "results"
 WC_CELLS = DATA / "worldcover_cells.parquet"

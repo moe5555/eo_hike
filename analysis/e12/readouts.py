@@ -41,7 +41,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "landsat1"
 OUT = ROOT / "notes" / "12_two_eye" / "results"
 CACHE = ROOT / "data" / "sheet"
 WORLD = ROOT / "data" / "landsat" / "LM01_183_19721122" / "c10680m_256px_cir_sqrt"

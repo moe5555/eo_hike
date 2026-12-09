@@ -1,6 +1,6 @@
 """Render a shotlist from analysis/attention.py as a Ken Burns film of one tile, from its 10 m thumbnail.
 
-    python -m analysis.kenburns runs/global_perception_1k_s0/attention/step_0508_learn/shotlist.json
+    python -m analysis.kenburns runs/sentinel2/global_perception_1k_s0/attention/step_0508_learn/shotlist.json
     python -m analysis.kenburns <shotlist.json> --heat 0.5 --hud          # with the attention map and captions
 
 The camera is (cx, cy, size) in fractions of the tile. Between two shots the centre moves on an eased curve and

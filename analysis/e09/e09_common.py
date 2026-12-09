@@ -10,7 +10,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "analysis" / "e08"), str(ROOT / "analysis"
 
 OUT = ROOT / "notes" / "09_compass" / "results"
 CACHE = ROOT / "data" / "sheet"  # git-ignored: intermediate files that rebuild in seconds
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "sentinel2"
 R_MIN = 15.0  # the Reference's radius_km
 YOUNG = 150
 # e08 walks for Stage 0.3, eight seeds each; the Reference's seeds 0-3 are the h0111 walks

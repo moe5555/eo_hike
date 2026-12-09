@@ -53,7 +53,7 @@ def main() -> None:
     sets.append(("held-out reals", np.asarray(xi[hidx]), np.asarray(xo[hidx])))
     for g in range(1, 20):
         for cond in ("curious", "null"):
-            sd = ROOT / "runs" / f"g{g}" / "gan" / cond / "samples"
+            sd = ROOT / "runs" / "landsat1" / f"g{g}" / "gan" / cond / "samples"
             if sd.exists() and (sd / f"seed{N - 1:05d}.png").exists():
                 sets.append((f"G{g}-{cond} samples", np.stack([np.asarray(Image.open(sd / f"seed{s:05d}.png").convert("RGB")) for s in range(N)]), None))
     rows = []

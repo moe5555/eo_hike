@@ -1,8 +1,8 @@
 """Readouts of the clock-world walks (notes/brief_landsat_v2_run.md, 6 and 7): time, length and yield, movement, compute, coverage.
 
-    python analysis/gen1/readouts.py dryrun       # runs/dryrun/<condition>/w*/ -> notes/gen1/dryrun/ (tables .csv, figures .png)
+    python analysis/gen1/readouts.py dryrun       # runs/landsat1/dryrun/<condition>/w*/ -> notes/gen1/dryrun/ (tables .csv, figures .png)
     python analysis/gen1/readouts.py coverage     # the coverage curve of the world (cells with an acquisition, against date)
-    python analysis/gen1/readouts.py gen1         # runs/gen1/ -> notes/gen1/gen1/: the same readouts, plus matched clock stretches, the era
+    python analysis/gen1/readouts.py gen1         # runs/landsat1/gen1/ -> notes/gen1/gen1/: the same readouts, plus matched clock stretches, the era
                                                   # of each package, the last 50 steps, and the numbers behind predictions 143-151
 
 Every table reports the clock next to the step. Definitions (named, so the report can quote them):
@@ -37,7 +37,7 @@ TARGETS = (5000, 10000, 20000)
 
 def load(phase: str) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
-    for w in sorted((ROOT / "runs" / phase).glob("*/w*/walk.json")):
+    for w in sorted((ROOT / "runs" / "landsat1" / phase).glob("*/w*/walk.json")):
         d = w.parent
         out.setdefault(d.parent.name, []).append({"dir": d, "walk": json.loads(w.read_text()), "s": pd.read_parquet(d / "steps.parquet"),
                                                    "c": pd.read_parquet(d / "candidates.parquet")})
@@ -141,7 +141,7 @@ def wall_rates(phase: str) -> pd.DataFrame:
     """Wall seconds per step from the walk logs ('step N  Ts' every 100 steps): everything included (fetching, training, the
     re-embedding every 100 steps, which grows with the number of tiles visited). Intervals across a resume are left out."""
     rows = []
-    for f in sorted((ROOT / "runs" / phase / "logs").glob("*_w*.log")):
+    for f in sorted((ROOT / "runs" / "landsat1" / phase / "logs").glob("*_w*.log")):
         cond, walk = f.stem.rsplit("_w", 1)
         prev = None
         for line in f.read_text().splitlines():

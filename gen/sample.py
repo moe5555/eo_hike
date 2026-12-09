@@ -1,6 +1,6 @@
 """Sample 64 images from a trained DDPM's EMA weights, same noise seed for every model.
 
-    python -m gen.sample runs/ddpm/baseline_s0/path_weighted
+    python -m gen.sample runs/sentinel2/ddpm/baseline_s0/path_weighted
 
 Full 1000-step DDPM ancestral sampling. The generator is reseeded identically for every
 model, so initial noise and per-step noise match across models (differences are the model's).

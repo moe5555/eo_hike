@@ -1,6 +1,6 @@
 """Why the v3 walkers keep returning to the same tiles (notes/03_planet_walks/reflection_revisits.md).
 
-    python analysis/v3_revisits.py runs/global_baseline_s0 runs/confined_baseline_s0
+    python analysis/v3_revisits.py runs/sentinel2/global_baseline_s0 runs/sentinel2/confined_baseline_s0
 
 Per run: revisit and back-step rates, how the signals and the choice change with a candidate's prior visits, and,
 with the run's final autoencoder, how far two independent 16-crop looks at the same tile land from each other in

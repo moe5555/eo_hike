@@ -4,13 +4,13 @@ rem   scripts\dreams_v3_train.bat base           3000
 rem   scripts\dreams_v3_train.bat agent_scratch  3000
 rem   scripts\dreams_v3_train.bat agent_finetune 800  path\to\base-snapshot.pkl
 rem   scripts\dreams_v3_train.bat timing         200     (base data, stops after 200 kimg: for the projection)
-rem Outputs: runs\global_baseline_s0\dreams_v3\gan\<run>\<NNNNN-...>\ (every network-snapshot-*.pkl and fakes*.png kept)
+rem Outputs: runs\sentinel2\global_baseline_s0\dreams_v3\gan\<run>\<NNNNN-...>\ (every network-snapshot-*.pkl and fakes*.png kept)
 setlocal
 set RUN=%1
 set KIMG=%2
 set RESUME=%3
 set AGENT=global_baseline_s0
-set OUT=runs\%AGENT%\dreams_v3\gan\%RUN%
+set OUT=runs\sentinel2\%AGENT%\dreams_v3\gan\%RUN%
 if "%RUN%"=="base" set DATA=data\v3\base_global\base_global.zip
 if "%RUN%"=="timing" set DATA=data\v3\base_global\base_global.zip
 if "%RUN%"=="agent_scratch" set DATA=data\v3\%AGENT%\agent_path\agent_path.zip

@@ -10,7 +10,7 @@ statistics of the rendered 128 px images:
 Terrain colour edges contribute too: compare sets, not absolute values.
 
 Sets per condition: the real G1 package (paths/g1/<cond>), each later package (paths/g<g>/<cond>, the latent walk that trained G<g>),
-and each generation's samples (runs/g<g>/gan/<cond>/samples, psi 1, the same seeds). n = 2,000 per set (seed 0 draw; samples 0-1999).
+and each generation's samples (runs/landsat1/g<g>/gan/<cond>/samples, psi 1, the same seeds). n = 2,000 per set (seed 0 draw; samples 0-1999).
 
     scripts/sg.bat analysis/recursion/chroma_stripes.py   ->  notes/recursion/chroma_stripes.csv
 """
@@ -50,7 +50,7 @@ def main() -> None:
                 files = sorted(pk.glob("*.png"))
                 pick = np.sort(np.random.default_rng(0).choice(len(files), min(N, len(files)), replace=False))
                 rows.append({"cond": cond, "gen": g, "set": "package (trained G%d)" % g, **stats(read([files[i] for i in pick]))})
-            sd = ROOT / "runs" / f"g{g}" / "gan" / cond / "samples"
+            sd = ROOT / "runs" / "landsat1" / f"g{g}" / "gan" / cond / "samples"
             if sd.exists() and (sd / f"seed{N - 1:05d}.png").exists():
                 rows.append({"cond": cond, "gen": g, "set": "samples G%d" % g, **stats(read([sd / f"seed{s:05d}.png" for s in range(N)]))})
             print(cond, g, flush=True)

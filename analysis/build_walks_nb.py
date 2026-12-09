@@ -14,7 +14,7 @@ code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))  # noqa: E731
 md("""
 # Gate 1: looking at the walks
 
-For every run in `runs/*_s*`: path map, contact sheet, stats table against the subset's base rates,
+For every run in `runs/sentinel2/*_s*`: path map, contact sheet, stats table against the subset's base rates,
 held-out learning curve, plus two diagnostics for the noisy-TV test and seed divergence.
 
 **Pass if** (a) at least one agent's stats clearly differ from `random`; (b) `baseline` visits fewer
@@ -31,7 +31,7 @@ ROOT = Path.cwd().parent if Path.cwd().name == 'analysis' else Path.cwd()
 idx = pd.read_parquet(ROOT/'data/tiles.parquet')
 tiles = np.load(ROOT/'data/tiles.npy', mmap_mode='r')
 ORDER = ['random', 'baseline', 'novelty_only', 'surprise_only', 'myopic', 'wide', 'restless', 'tvtest_baseline', 'tvtest_novelty_only', 'tvtest_surprise_only']
-runs = sorted([p for p in (ROOT/'runs').glob('*_s*') if (p/'steps.parquet').exists()],
+runs = sorted([p for p in (ROOT/'runs/sentinel2').glob('*_s*') if (p/'steps.parquet').exists()],
               key=lambda p: (ORDER.index(p.name.rsplit('_s', 1)[0]) if p.name.rsplit('_s', 1)[0] in ORDER else 99, p.name))
 steps = {p.name: pd.read_parquet(p/'steps.parquet') for p in runs}
 cands = {p.name: pd.read_parquet(p/'candidates.parquet') for p in runs if (p/'candidates.parquet').exists()}

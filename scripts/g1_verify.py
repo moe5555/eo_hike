@@ -1,7 +1,7 @@
 """Verify the two generation-1 path packages, don't repair them (notes/brief_gan_g1.md, Inputs 3; the handoff).
 
-    python scripts/g1_verify.py paths                                   # paths/g1/{curious,null} -> runs/g1/verify_paths.json
-    python scripts/g1_verify.py paths --root runs/g1/test/paths --n 30 --out runs/g1/test/verify.json   # the TEST packages
+    python scripts/g1_verify.py paths                                   # paths/g1/{curious,null} -> runs/landsat1/g1/verify_paths.json
+    python scripts/g1_verify.py paths --root runs/landsat1/g1/test/paths --n 30 --out runs/landsat1/g1/test/verify.json   # the TEST packages
 
 Checks, per package and across both:
 - every file's SHA-256 matches the manifest, and no file is missing or extra;
@@ -90,7 +90,7 @@ def main() -> None:
     ap.add_argument("cmd", choices=["paths"])
     ap.add_argument("--root", default=str(ROOT / "paths" / "g1"))
     ap.add_argument("--n", type=int, default=10_000)
-    ap.add_argument("--out", default=str(ROOT / "runs" / "g1" / "verify_paths.json"))
+    ap.add_argument("--out", default=str(ROOT / "runs" / "landsat1" / "g1" / "verify_paths.json"))
     a = ap.parse_args()
     root = Path(a.root)
     res = {c: check(root / c, a.n) for c in ("curious", "null")}

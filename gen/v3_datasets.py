@@ -1,8 +1,8 @@
 """Dreams v3 GAN data: 256x256 crops at native 10 m from the agent's path (weighted) and from a global base sample.
 
-    python -m gen.v3_datasets agent runs/global_baseline_s0            # data/v3/global_baseline_s0/agent_path{/,.zip}
-    python -m gen.v3_datasets base  runs/global_baseline_s0            # data/v3/base_global{/,.zip}, excluding that path
-    python -m gen.v3_datasets agent runs/global_baseline_s0 --crop_sampling heatmap
+    python -m gen.v3_datasets agent runs/sentinel2/global_baseline_s0            # data/v3/global_baseline_s0/agent_path{/,.zip}
+    python -m gen.v3_datasets base  runs/sentinel2/global_baseline_s0            # data/v3/base_global{/,.zip}, excluding that path
+    python -m gen.v3_datasets agent runs/sentinel2/global_baseline_s0 --crop_sampling heatmap
 
 agent_path: every unique visited tile, round(16 * w_i) crops with w_i the v1 tile weight (gen/build_sets.tile_weights,
 alpha_s = 1, alpha_b = 0.5, clipped to [0.2, 5] -> 3..80 crops). Repetition is how the weighting reaches StyleGAN.
@@ -12,7 +12,7 @@ base_global: 4,000 tiles drawn uniformly from the whole filtered global index mi
 Crop positions are random; a horizontal flip (p = 0.5) and a 90-degree rotation (k uniform in 0..3) are baked in.
 Crops with > 5 % no-data pixels (all channels 0) are redrawn up to 20 times, then skipped (counted).
 `--crop_sampling heatmap` draws positions in proportion to the learning progress inside each crop, from
-runs/<run>/lp_maps/<tile_idx>.npy (any 2-D map over the tile); tiles without a map fall back to uniform (counted).
+runs/sentinel2/<run>/lp_maps/<tile_idx>.npy (any 2-D map over the tile); tiles without a map fall back to uniform (counted).
 
 Writes, per dataset: png/<crop_id:08d>.png (temporary), <name>.zip via third_party/stylegan3/dataset_tool.py,
 crops.parquet (crop_id -> tile, lat, lon, x, y, flip, rot), small64.npy (uint8 [M, 64, 64, 3], 4x area-downsampled

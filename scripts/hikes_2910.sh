@@ -8,7 +8,7 @@ walk() {  # walk, then build the run's hike.html (run name = --name or the confi
   local cfg=$1 name seed; shift; name=$(basename "$cfg" .yaml)
   local args=("$@"); for ((i = 0; i < ${#args[@]}; i++)); do
     [ "${args[i]}" = --name ] && name=${args[i+1]}; [ "${args[i]}" = --seed ] && seed=${args[i+1]}; done
-  if $PY -m agent.walk "$cfg" "$@"; then $PY analysis/hike_viewer.py "runs/${name}_s${seed}" 2>&1 | grep '^\[hike\]'
+  if $PY -m agent.walk "$cfg" "$@"; then $PY analysis/hike_viewer.py "runs/sentinel2/${name}_s${seed}" 2>&1 | grep '^\[hike\]'
   else echo "=== FAILED: $cfg $*"; fi
 }
 for c in bored globalist localist fastlearner; do walk configs/06_characters/h2910_$c.yaml --seed 0; done

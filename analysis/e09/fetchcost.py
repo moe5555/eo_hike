@@ -1,6 +1,6 @@
 """Stage 0.4: how far the compass walker gets and what its far offers cost, estimated offline.
 
-    python analysis/e09/fetchcost.py [--latency runs/<test walk>]
+    python analysis/e09/fetchcost.py [--latency runs/sentinel2/<test walk>]
 
 A blind walker (uniform choice among the offers) walks the global index from Paris, 1,000 steps, with the radius sequence that the drive gave
 on each of the e08 Reference's eight walks (Stage 0.3: interest_long, delta 0.35, warm-up 50), at several r_max. A blind walker is the

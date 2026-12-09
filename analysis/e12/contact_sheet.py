@@ -1,9 +1,9 @@
 """Contact sheet of a two-eye walk (notes/brief_landsat_pipeline.md, E16): every visited tile in its one view, the top crop outlined,
 and the step's interest decomposition.
 
-    python analysis/e12/contact_sheet.py runs/e12_mission_smoke_s0 [--per-page 100]
+    python analysis/e12/contact_sheet.py runs/landsat1/e12_mission_smoke_s0 [--per-page 100]
 
-Pages go to runs/<run>/contact/page_NN.png (git-ignored); the first page, at half size, to notes/12_two_eye/results/<run>_contact_p1.png.
+Pages go to runs/landsat1/<run>/contact/page_NN.png (git-ignored); the first page, at half size, to notes/12_two_eye/results/<run>_contact_p1.png.
 Each step: the tile as the walker saw it (the store's render, no other stretch), the top crop (most novel of the 16) outlined in
 white over black, and under it three bars, the shares of |contribution| to interest at the choice: glance (blue), grid (orange),
 progress (green). The label is the step, the radius of the offers, the acquisition date (and, under the revisit rule, which acquisition

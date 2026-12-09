@@ -1,7 +1,7 @@
 """Do the latent walks dwell on chromatic stripes? Post hoc (2026-11-21), after chroma_stripes.py showed the packages to be stripier
 than the GAN they were walked in.
 
-For each latent walk (runs/g<g>/latent/<cond>), per step: chroma_y of the tile it stands on (see chroma_stripes.py), its interest I,
+For each latent walk (runs/landsat1/g<g>/latent/<cond>), per step: chroma_y of the tile it stands on (see chroma_stripes.py), its interest I,
 and the offer radius alpha of the next step. Spearman correlations, and the share of steps at alpha_min and at 90 degrees for tiles in
 the top and bottom fifth of chroma_y. The radius rule is a premise (set by hand); the correlation is what emerged.
 Steps are autocorrelated: correlations describe the walk, they are not tests.
@@ -32,7 +32,7 @@ def main() -> None:
     gens = [int(x) for x in sys.argv[1:]] or list(range(1, 20))
     for g in gens:
         for cond in ("curious", "null"):
-            d = ROOT / "runs" / f"g{g}" / "latent" / cond
+            d = ROOT / "runs" / "landsat1" / f"g{g}" / "latent" / cond
             if not (d / "steps.parquet").exists() or not (d / "walk.json").exists():
                 continue
             s = pd.read_parquet(d / "steps.parquet").sort_values("step").reset_index(drop=True)

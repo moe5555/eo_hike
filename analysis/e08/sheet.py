@@ -21,7 +21,7 @@ from agent.model import CH, LATENT, ConvAE  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = ROOT / "notes" / "08_character_sheet" / "results"
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "sentinel2"
 CACHE = ROOT / "data" / "sheet"  # git-ignored: per-tile statistics, panel scores
 PANEL = HERE / "panel.csv"
 YOUNG = 150  # steps 0-149 are the young network (h0111, findings 10 and 14)

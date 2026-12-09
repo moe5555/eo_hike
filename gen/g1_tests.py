@@ -1,5 +1,5 @@
-"""Phase A tests of the generation-1 GAN side and the supervisor, on the TEST packages (runs/g1/test/; never trained on for real).
-Results -> runs/g1/test/phase_a_tests.json. Run with .venv-sg through scripts/sg.bat (the training tests compile the CUDA ops).
+"""Phase A tests of the generation-1 GAN side and the supervisor, on the TEST packages (runs/landsat1/g1/test/; never trained on for real).
+Results -> runs/landsat1/g1/test/phase_a_tests.json. Run with .venv-sg through scripts/sg.bat (the training tests compile the CUDA ops).
 
     scripts\\sg.bat gen/g1_tests.py sampler      # the weighted sampler: 100k draws against the weights
     scripts\\sg.bat gen/g1_tests.py train        # both TEST runs concurrently; curious killed mid-run and resumed; Null stopped by the STOP file
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST = ROOT / "runs" / "g1" / "test"
+TEST = ROOT / "runs" / "landsat1" / "g1" / "test"
 RES = TEST / "phase_a_tests.json"
 SG_BAT = str(ROOT / "scripts" / "sg.bat")
 
@@ -153,7 +153,7 @@ def t_fid() -> None:
     r = subprocess.run(["cmd", "/c", SG_BAT, "gen/g1_gan.py", "fid", "--test"], cwd=ROOT, capture_output=True, text=True)
     fid = json.loads((g / "fid.json").read_text()) if (g / "fid.json").exists() else {}
     secs = list(fid.get("_seconds", {}).values())
-    cache = ROOT / "runs" / "g1" / "dnnlib_cache"
+    cache = ROOT / "runs" / "landsat1" / "g1" / "dnnlib_cache"
     files = [str(p.relative_to(cache)) for p in cache.rglob("*") if p.is_file()]
     record("fid", {"passed": r.returncode == 0 and bool(secs), "fid": fid, "seconds_per_fid": secs, "wall_s": round(time.time() - t0, 1),
                    "inception_cached": any("inception" in f for f in files), "cache_files": files, "stderr_tail": r.stdout[-600:] + r.stderr[-600:]})
@@ -231,7 +231,7 @@ def t_supervisor() -> None:
     # 5. the status rendering with a GAN table (the TEST status.json), into a scratch file
     old_s, old_g = L.STATUS_F, L.ROOT
     L.STATUS_F = TEST / "STATUS_test.md"
-    gs = ROOT / "runs" / "g1" / "gan" / "status.json"
+    gs = ROOT / "runs" / "landsat1" / "g1" / "gan" / "status.json"
     made = False
     if not gs.exists() and (TEST / "gan" / "status.json").exists():
         gs.parent.mkdir(parents=True, exist_ok=True)

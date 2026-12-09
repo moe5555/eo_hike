@@ -23,7 +23,7 @@ def main() -> None:
     rng = np.random.default_rng(0)
     rows = []
     for cond in ("curious", "null"):
-        o = pd.read_parquet(ROOT / "runs" / f"g{a.gen}" / "latent" / cond / "offers.parquet")
+        o = pd.read_parquet(ROOT / "runs" / "landsat1" / f"g{a.gen}" / "latent" / cond / "offers.parquet")
         o = o[o.kind == "compass"]
         for st in STATS:
             v = o[st].astype(float)

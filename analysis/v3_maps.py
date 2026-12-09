@@ -1,6 +1,6 @@
 """Dreams v3 maps and walk summaries.
 
-    python analysis/v3_maps.py runs/global_baseline_s0 runs/confined_baseline_s0
+    python analysis/v3_maps.py runs/sentinel2/global_baseline_s0 runs/sentinel2/confined_baseline_s0
 
 Writes <global run>/dreams_v3/map_global_path.png (world, coloured by step: the first v3 output),
 <confined run>/dreams_v3/map_confined_path.png (the circle, its tiles and the path), a copy of both plus the

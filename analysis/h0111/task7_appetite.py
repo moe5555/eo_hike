@@ -1,7 +1,7 @@
 """Task 7: appetite as a re-timing only. Nothing here touches a walker.
 
     python analysis/h0111/task7_appetite.py            # signal, timings, figures
-    python analysis/h0111/task7_appetite.py --films    # also renders the two cuts of the Bored Paris walk to runs/h0111_films/
+    python analysis/h0111/task7_appetite.py --films    # also renders the two cuts of the Bored Paris walk to runs/sentinel2/h0111_films/
 
 Appetite at step n: how fast the network is still improving on the planet, as the downward slope of log held-out error over the trailing
 window (a straight-line fit through the logged values, every 25 steps; the window itself does the smoothing). Trailing, so it only uses
@@ -141,7 +141,7 @@ def render(s: pd.DataFrame, d: np.ndarray, name: str, title: str) -> None:
     t = s.tile_idx.to_numpy()
     frames = int(round(TOTAL_S * FPS))
     which = np.minimum(np.searchsorted(np.cumsum(d), (np.arange(frames) + 0.5) / FPS), len(t) - 1)
-    path = RUNS / "h0111_films" / f"{name}.mp4"  # runs/ is git-ignored: an untracked film in the work tree once filled the disk by way of .git
+    path = RUNS / "h0111_films" / f"{name}.mp4"  # runs/sentinel2/ is git-ignored: an untracked film in the work tree once filled the disk by way of .git
     path.parent.mkdir(exist_ok=True)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SIZE}x{SIZE + BAR}", "-r", str(FPS), "-i", "-", "-c:v", "h264_videotoolbox", "-b:v", "6M", "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
     last, buf = -1, b""

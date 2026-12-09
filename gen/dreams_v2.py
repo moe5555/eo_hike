@@ -1,10 +1,10 @@
 """Dreams v2: oversample, score with the agent's own perception, select, and novelty guidance.
 
-    python -m gen.dreams_v2 sample runs/baseline_s0 10m_64_path_weighted     # N=512 pool
-    python -m gen.dreams_v2 guide  runs/baseline_s0 10m_64_path_weighted     # lambda sweep on the random-32 seeds
-    python -m gen.dreams_v2 report runs/baseline_s0                          # scores, selection, sheets, table
+    python -m gen.dreams_v2 sample runs/sentinel2/baseline_s0 10m_64_path_weighted     # N=512 pool
+    python -m gen.dreams_v2 guide  runs/sentinel2/baseline_s0 10m_64_path_weighted     # lambda sweep on the random-32 seeds
+    python -m gen.dreams_v2 report runs/sentinel2/baseline_s0                          # scores, selection, sheets, table
 
-Models live in runs/<run>/dreams_v2/models/<res>_<px>_<set>/ (gen/train_ddpm.py --out).
+Models live in runs/sentinel2/<run>/dreams_v2/models/<res>_<px>_<set>/ (gen/train_ddpm.py --out).
 
 Scoring (agent's final.pt autoencoder + archive.npz, nothing pretrained): 16 random crops of a
 sample, each CROP_FRAC of its side, area-resized to the AE's 32x32 input; mean latent over the

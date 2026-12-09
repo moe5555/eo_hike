@@ -5,7 +5,7 @@
     .venv-sg\\Scripts\\python.exe scripts\\g1_pipeline.py stop      # stop the supervisor (walks and training keep running; a restart adopts them)
 
 A thin loop: every tick it reloads scripts/g1_lib.py if that file changed, then calls g1_lib.tick(). All state is on disk
-(runs/g1/pipeline_state.json, runs/g1/markers/, runs/g1/jobs/), so the supervisor can die and be restarted at any time: it skips
+(runs/landsat1/g1/pipeline_state.json, runs/landsat1/g1/markers/, runs/landsat1/g1/jobs/), so the supervisor can die and be restarted at any time: it skips
 finished stages, adopts walks and jobs that are still running, and resumes the rest from their checkpoints.
 It runs under a scheduled task (scripts/g1_task.ps1), at logon/startup and every 15 minutes; a second instance exits at once.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-G1 = ROOT / "runs" / "g1"
+G1 = ROOT / "runs" / "landsat1" / "g1"
 LOCK = G1 / "supervisor.pid"
 STOP = G1 / "supervisor.stop"
 

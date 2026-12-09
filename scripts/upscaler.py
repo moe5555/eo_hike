@@ -7,8 +7,8 @@ same window (the one view, render(..., out_px=178)). The model learns how Landsa
 instrument's own (scan lines, striping, 6-bit steps), not a later sensor's. 178 px is the ceiling: there is no Landsat 1 ground truth
 beyond 60 m. Its outputs are a learned model's, labelled as such; the faithful enlargement stays integer nearest neighbour.
 
-    .venv-sg python scripts/upscaler.py pairs            # CPU: runs/upscaler/pairs_{in,out}.npy (+ keys, split)
-    scripts/sg.bat scripts/upscaler.py train             # GPU: runs/upscaler/model.pt (resumes from ckpt.pt)
+    .venv-sg python scripts/upscaler.py pairs            # CPU: runs/landsat1/upscaler/pairs_{in,out}.npy (+ keys, split)
+    scripts/sg.bat scripts/upscaler.py train             # GPU: runs/landsat1/upscaler/model.pt (resumes from ckpt.pt)
     scripts/sg.bat scripts/upscaler.py eval              # held-out cells: L1 / PSNR against bilinear and bicubic -> notes/upscaler/eval.json
     scripts/sg.bat scripts/upscaler.py apply             # figures: held-out reals and GAN samples of every generation -> notes/upscaler/
     scripts/sg.bat scripts/upscaler.py all [--test]      # pairs (if missing), train, eval, apply
@@ -30,7 +30,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-OUT = ROOT / "runs" / "upscaler"
+OUT = ROOT / "runs" / "landsat1" / "upscaler"
 NOTES = ROOT / "notes" / "upscaler"
 IN_PX, OUT_PX, VIEW_PX = 128, 178, 256
 HOLDOUT = 0.05
@@ -227,11 +227,11 @@ def cmd_apply(test: bool) -> None:
     import dnnlib
     import legacy
 
-    dnnlib.util.set_cache_dir(str(ROOT / "runs" / "g1" / "dnnlib_cache"))
+    dnnlib.util.set_cache_dir(str(ROOT / "runs" / "landsat1" / "g1" / "dnnlib_cache"))
     made = []
     for gen in range(1, 10):
         for cond in ("curious", "null"):
-            run = ROOT / "runs" / f"g{gen}" / "gan" / cond
+            run = ROOT / "runs" / "landsat1" / f"g{gen}" / "gan" / cond
             snaps = sorted(run.glob("network-snapshot-*.pkl")) if run.exists() else []
             if not snaps:
                 continue

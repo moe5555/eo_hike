@@ -1,6 +1,6 @@
 """Does the agent's latent space follow geography? Twins far apart, neighbours that are strangers.
 
-    python analysis/latent_vs_geo.py runs/baseline_s0
+    python analysis/latent_vs_geo.py runs/sentinel2/baseline_s0
 
 Every non-TV tile is embedded with the run's final encoder, the same way the agent sees a tile
 during the walk (mean latent over crops at the run's crop_px; 64 fixed crops here, not 16 random).
@@ -64,7 +64,7 @@ def greedy(order: np.ndarray, I: np.ndarray, J: np.ndarray, n: int) -> list[tupl
 
 
 def main() -> None:
-    run = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "runs" / "baseline_s0"
+    run = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "runs" / "sentinel2" / "baseline_s0"
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     idx, z, img = embed(run, dev)
     visited = set(pd.read_parquet(run / "steps.parquet").tile_idx.tolist())

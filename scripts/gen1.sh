@@ -6,7 +6,7 @@
 #                                      # tiles), until their pooled distinct tiles reach 20,000
 #     scripts/gen1.sh stop
 #
-# Detached, keeps the Mac awake; log runs/gen1_batch.log, one log per walk in runs/<phase>/logs/. PARALLEL walkers side by side (2) with
+# Detached, keeps the Mac awake; log runs/landsat1/gen1_batch.log, one log per walk in runs/landsat1/<phase>/logs/. PARALLEL walkers side by side (2) with
 # three threads each, in the order curious 0, Null 0, curious 1, ... A finished walk (walk.json) is not repeated; an unfinished one with a
 # checkpoint is resumed. Beside the walkers: the cache cap (data/cache_cap.py, LRU, CAP_GB) and a watchdog that stops the batch if the
 # disk has under MIN_FREE_GB left or .git/objects grows by MAX_GIT_GROWTH_MB. Generation 1 (section 7) waits for Moe's approval at Gate B.
@@ -16,8 +16,8 @@ MIN_FREE_GB=5
 MAX_GIT_GROWTH_MB=1000
 CAP_GB=${CAP_GB:-12}
 PARALLEL=${PARALLEL:-2}  # walkers side by side: three swapped on the 16 GB Mac (each holds ~2 GB: the world index, its BallTree, tiles)
-PIDFILE=runs/gen1_batch.pgid
-LOG=runs/gen1_batch.log
+PIDFILE=runs/landsat1/gen1_batch.pgid
+LOG=runs/landsat1/gen1_batch.log
 
 stop_batch() {
   [ -f "$PIDFILE" ] || { echo "no batch running"; return 0; }
@@ -32,7 +32,7 @@ case "${1:-}" in
   start)
     [ -f "$PIDFILE" ] && { echo "already running, group $(cat "$PIDFILE")"; exit 1; }
     case "${2:-}" in dryrun|long) ;; *) echo "usage: $0 start dryrun|long"; exit 2 ;; esac
-    mkdir -p runs
+    mkdir -p runs/landsat1/landsat1
     nohup .venv/bin/python -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' caffeinate -i "$0" run "$2" >> "$LOG" 2>&1 < /dev/null &
     echo "started; stop with: scripts/gen1.sh stop"
     exit 0 ;;
@@ -46,7 +46,7 @@ ps -o pgid= -p $$ | tr -d ' ' > "$PIDFILE"
 git_mb() { du -sm .git/objects | cut -f1; }
 free_gb() { df -g . | awk 'NR==2 {print $4}'; }
 if [ "$(free_gb)" -lt "$MIN_FREE_GB" ]; then stop_batch "only $(free_gb) GB free at the start"; exit 1; fi
-.venv/bin/python data/cache_cap.py --cap-gb "$CAP_GB" --every 60 >> runs/${phase}_cache_cap.log 2>&1 &
+.venv/bin/python data/cache_cap.py --cap-gb "$CAP_GB" --every 60 >> runs/landsat1/${phase}_cache_cap.log 2>&1 &
 cap_pid=$!
 (
   base=$(git_mb)
@@ -61,16 +61,16 @@ watchdog=$!
 walk() {
   local cond=$1 k=$2 phase=$3 steps=$4 tiles=${5:-} t_end=${6:-}
   local dir
-  dir=runs/${phase}/${cond}/w$(printf '%03d' "$k")
+  dir=runs/landsat1/${phase}/${cond}/w$(printf '%03d' "$k")
   [ -f "$dir/walk.json" ] && { echo "=== have ${cond} w${k}"; return; }
   local extra=""
   [ -f "$dir/resume.pt" ] && extra="--resume"
   [ -n "$tiles" ] && extra="$extra --tile-cap $tiles"
   [ -n "$t_end" ] && extra="$extra --t-end $t_end"
-  mkdir -p "runs/${phase}/logs"
+  mkdir -p "runs/landsat1/${phase}/logs"
   echo "=== $(date '+%F %T') start ${cond} w${k} ${extra}"
-  if .venv/bin/python -m agent.walk "configs/gen1/${cond}.yaml" --walk "$k" --phase "$phase" --steps "$steps" $extra >> "runs/${phase}/logs/${cond}_w${k}.log" 2>&1; then
-    tail -n 1 "runs/${phase}/logs/${cond}_w${k}.log"
+  if .venv/bin/python -m agent.walk "configs/gen1/${cond}.yaml" --walk "$k" --phase "$phase" --steps "$steps" $extra >> "runs/landsat1/${phase}/logs/${cond}_w${k}.log" 2>&1; then
+    tail -n 1 "runs/landsat1/${phase}/logs/${cond}_w${k}.log"
   else
     echo "=== FAILED: ${cond} w${k}"
   fi
@@ -92,7 +92,7 @@ if [ "$phase" = long ]; then
   alive() { local n=0 p; for p in "${pids[@]}"; do kill -0 "$p" 2>/dev/null && n=$((n + 1)); done; echo "$n"; }
   while :; do
     while [ "$(alive)" -ge "$PARALLEL" ]; do sleep 20; done
-    have=$(.venv/bin/python scripts/pool_tiles.py runs/long/curious 2>/dev/null || echo 0)
+    have=$(.venv/bin/python scripts/pool_tiles.py runs/landsat1/long/curious 2>/dev/null || echo 0)
     if [ "$have" -ge "$POOL_N" ]; then echo "=== $(date '+%F %T') pooled ${have} >= ${POOL_N}: no new walk"; break; fi
     echo "=== $(date '+%F %T') pooled ${have} < ${POOL_N}: walk ${k}"
     walk curious "$k" long 40000 20000 "$LONG_T_END" &

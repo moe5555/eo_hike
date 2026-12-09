@@ -4,7 +4,7 @@
 # walks the same nine conditions on the whole Landsat 1 mission (e12_l1_*, the revisit rule, born in South Dakota).
 #
 #     scripts/hikes_e12.sh start l1          # the mission factorial
-#     scripts/hikes_e12.sh start factorial   # detached, keeps the Mac awake, log in runs/hikes_e12.log, one log per walk in runs/e12_logs/
+#     scripts/hikes_e12.sh start factorial   # detached, keeps the Mac awake, log in runs/landsat1/hikes_e12.log, one log per walk in runs/landsat1/e12_logs/
 #     scripts/hikes_e12.sh stop
 #
 # As scripts/hikes_e09.sh: three walkers side by side with three threads each; finished walks are not repeated; a watchdog stops the
@@ -13,8 +13,8 @@ cd "$(dirname "$0")/.."
 export OMP_NUM_THREADS=3 MKL_NUM_THREADS=3
 MIN_FREE_GB=10
 MAX_GIT_GROWTH_MB=1000
-PIDFILE=runs/e12_batch.pgid
-LOG=runs/hikes_e12.log
+PIDFILE=runs/landsat1/e12_batch.pgid
+LOG=runs/landsat1/hikes_e12.log
 
 stop_batch() {
   [ -f "$PIDFILE" ] || { echo "no batch running"; return 0; }
@@ -28,7 +28,7 @@ stop_batch() {
 case "${1:-}" in
   start)
     [ -f "$PIDFILE" ] && { echo "already running, group $(cat "$PIDFILE")"; exit 1; }
-    mkdir -p runs/e12_logs
+    mkdir -p runs/landsat1/e12_logs
     case "${2:-}" in factorial|l1) ;; *) echo "usage: $0 start factorial|l1"; exit 2 ;; esac
     nohup .venv/bin/python -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' caffeinate -i "$0" run "$2" >> "$LOG" 2>&1 < /dev/null &
     echo "started; stop with: scripts/hikes_e12.sh stop"
@@ -54,15 +54,15 @@ watchdog=$!
 
 walk() {
   local c=$1 s=$2 extra=${3:-}
-  [ -f "runs/${c}_s${s}/final.pt" ] && { echo "=== have ${c}_s${s}"; return; }
-  if [ -d "runs/${c}_s${s}" ]; then
-    mkdir -p runs/e12_partial
-    mv "runs/${c}_s${s}" "runs/e12_partial/${c}_s${s}_$(date '+%Y%m%d_%H%M%S')"
-    echo "=== moved partial ${c}_s${s} to runs/e12_partial/"
+  [ -f "runs/landsat1/${c}_s${s}/final.pt" ] && { echo "=== have ${c}_s${s}"; return; }
+  if [ -d "runs/landsat1/${c}_s${s}" ]; then
+    mkdir -p runs/landsat1/e12_partial
+    mv "runs/landsat1/${c}_s${s}" "runs/landsat1/e12_partial/${c}_s${s}_$(date '+%Y%m%d_%H%M%S')"
+    echo "=== moved partial ${c}_s${s} to runs/landsat1/e12_partial/"
   fi
   echo "=== $(date '+%F %T') start ${c}_s${s}"
-  if .venv/bin/python -m agent.walk "configs/12_two_eye/${c}.yaml" --seed "$s" $extra > "runs/e12_logs/${c}_s${s}.log" 2>&1; then
-    tail -n 1 "runs/e12_logs/${c}_s${s}.log"
+  if .venv/bin/python -m agent.walk "configs/12_two_eye/${c}.yaml" --seed "$s" $extra > "runs/landsat1/e12_logs/${c}_s${s}.log" 2>&1; then
+    tail -n 1 "runs/landsat1/e12_logs/${c}_s${s}.log"
   else
     echo "=== FAILED: ${c}_s${s}"
   fi

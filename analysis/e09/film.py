@@ -1,6 +1,6 @@
 """A film of one compass walk: the tile the walker stands on, where it is on the planet, and the drive that sets how far it looks.
 
-    python analysis/e09/film.py e09_ref_s1                 # runs/e09_films/e09_ref_s1.mp4 and a contact sheet in notes/09_compass/results/films/
+    python analysis/e09/film.py e09_ref_s1                 # runs/sentinel2/e09_films/e09_ref_s1.mp4 and a contact sheet in notes/09_compass/results/films/
     python analysis/e09/film.py e09_ref_s1 --sec-per-step 0.25
 
 Left: the chosen tile at 10 m (the ~1,068 px thumbnail). Right, top: the planet (every cell of the global index, a silhouette of the land
@@ -8,7 +8,7 @@ the walker can stand on), the track so far, and the eight offers of this step (a
 2,000 km out). Right, below: the offer radius and the drive d over the walk so far, with the -Δ line where the radius reaches r_max.
 Time runs evenly: every step is held for the same time. Nothing here touches a walker.
 
-The film goes to runs/e09_films/ (git-ignored): an untracked film in the work tree once filled the disk by way of .git.
+The film goes to runs/sentinel2/e09_films/ (git-ignored): an untracked film in the work tree once filled the disk by way of .git.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "analysis" / "e09"))
 from fetchcost import continent  # noqa: E402
 
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "sentinel2"
 OUT = ROOT / "notes" / "09_compass" / "results" / "films"
 W, H, TILE = 1280, 720, 720
 PAD, PW = 24, 1280 - 720 - 48  # right panel: x from TILE + PAD, width PW

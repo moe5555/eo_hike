@@ -11,7 +11,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "notes" / "07_film_arc" / "results"
-RUNS = ROOT / "runs"
+RUNS = ROOT / "runs" / "sentinel2"
 JUMP_KM = 30.0  # a place ends at a step longer than this, as in analysis/h2910_compare.py
 WARMUP = 50  # the running z-scores use a plain average until then
 

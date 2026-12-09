@@ -1,8 +1,8 @@
 """Where a walker looks inside one tile, and in what order: attention maps and a Ken Burns shotlist.
 
-    python -m analysis.attention runs/global_perception_1k_s0 --list              # tiles it found most novel
-    python -m analysis.attention runs/global_perception_1k_s0 --pick novelty      # or --step 523
-    python -m analysis.kenburns runs/global_perception_1k_s0/attention/step_0523_learn/shotlist.json
+    python -m analysis.attention runs/sentinel2/global_perception_1k_s0 --list              # tiles it found most novel
+    python -m analysis.attention runs/sentinel2/global_perception_1k_s0 --pick novelty      # or --step 523
+    python -m analysis.kenburns runs/sentinel2/global_perception_1k_s0/attention/step_0523_learn/shotlist.json
 
 The walker has no gaze: at each step it scores a candidate tile on K = 16 crops of crop_px (64 px ~ 2.6 km)
 at once, random or (score_crops: fixed) seeded by tile id, and averages them. The maps here score every
@@ -28,7 +28,7 @@ The order of looks is constructed (--order):
 Model: the latest snapshot at or before the step (ckpt_<c>.pt is the model used at step c, bored_<b>.pt the one
 used at step b + 1; step 0 is the seed's initial model). The gap to the step is recorded in the shotlist.
 
-Writes runs/<run>/attention/step_<step>_<order>/: maps.npz (maps per look), shotlist.json (editable; read by
+Writes runs/sentinel2/<run>/attention/step_<step>_<order>/: maps.npz (maps per look), shotlist.json (editable; read by
 analysis/kenburns.py), preview.png (tile, map, numbered looks).
 """
 

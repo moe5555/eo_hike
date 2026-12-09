@@ -1,7 +1,7 @@
 """Step-by-step viewer of a walk: one self-contained HTML per run.
 
-    python analysis/hike_viewer.py runs/global_baseline_s0 runs/confined_baseline_s0
-    python analysis/hike_viewer.py runs/global_baseline_s0 --hires     # 512 px from the 10 m thumbnails
+    python analysis/hike_viewer.py runs/sentinel2/global_baseline_s0 runs/sentinel2/confined_baseline_s0
+    python analysis/hike_viewer.py runs/sentinel2/global_baseline_s0 --hires     # 512 px from the 10 m thumbnails
 
 Writes <run>/hike.html: the tile the walker stood on at each step (by default the 256 px low-res it actually saw),
 a filmstrip, a map of the path so far, the step's signals (I, n_z, g_z, e_z, B), a timeline of I and B with

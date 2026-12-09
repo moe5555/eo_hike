@@ -1,8 +1,8 @@
 """Dreams v3 search: latent variable evolution in a StyleGAN's W space, driven by the agent's own learning progress.
 
-    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --agent_run runs/global_baseline_s0 --reach 1.0 --seed 0 --condition B
-    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --agent_run runs/global_baseline_s0 --reach 0.7 1.0 1.5 2.0 3.0 --seed 0 1 2 --beta 0.3 0 --condition B
-    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --plain 64 --tag base --out runs/global_baseline_s0/dreams_v3/reference
+    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --agent_run runs/sentinel2/global_baseline_s0 --reach 1.0 --seed 0 --condition B
+    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --agent_run runs/sentinel2/global_baseline_s0 --reach 0.7 1.0 1.5 2.0 3.0 --seed 0 1 2 --beta 0.3 0 --condition B
+    .venv-sg/Scripts/python.exe -m gen.dream_search --gan base.pkl --plain 64 --tag base --out runs/sentinel2/global_baseline_s0/dreams_v3/reference
 
 Scoring (only the searching agent's final autoencoder from its walk, nothing pretrained):
   dream (256 px at 10 m) -> 4x area downsample to 64 px (40 m, the walker's ground scale) -> K = 16 crops of the

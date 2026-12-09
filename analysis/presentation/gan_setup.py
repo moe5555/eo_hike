@@ -65,8 +65,8 @@ def main() -> None:
     ap.add_argument("--pick", default="0,1,2", help="which G1 samples of each strip to show (the first three: not chosen by eye)")
     a = ap.parse_args()
 
-    sc = pd.read_parquet(ROOT / f"runs/dryrun/curious/{a.walk}/steps.parquet")
-    sn = pd.read_parquet(ROOT / f"runs/dryrun/null/{a.walk}/steps.parquet")
+    sc = pd.read_parquet(ROOT / f"runs/landsat1/dryrun/curious/{a.walk}/steps.parquet")
+    sn = pd.read_parquet(ROOT / f"runs/landsat1/dryrun/null/{a.walk}/steps.parquet")
     w, tau = weights(sc)
     rng = np.random.default_rng(7)
     # curious: tiles across the range of weights, in walk order; Null: tiles at random, in walk order

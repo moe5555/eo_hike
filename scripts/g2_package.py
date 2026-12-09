@@ -2,7 +2,7 @@
 
     python scripts/g2_package.py build curious|null [--gen 2] [--test]
 
-Input: runs/g<g-1>/latent/<cond>/ (steps.parquet, visited.npz, meta.json, walk.json, tiles/k<key>_s<snapshot>.png), written by
+Input: runs/landsat1/g<g-1>/latent/<cond>/ (steps.parquet, visited.npz, meta.json, walk.json, tiles/k<key>_s<snapshot>.png), written by
 agent/latent_walk.py. Output: paths/g<g>/<cond>/ in the G1 package format (scripts/g1_package.py), so scripts/g1_verify.py, the weights
 (exp(I / tau) at ESS 0.5 N) and gen/g1_gan.py datasets apply unchanged:
 - tiles/<tile>.png: the walk's own renders, 128 x 128, as rendered (G_ema, psi 1, const noise); nothing is cut or repaired;
@@ -11,7 +11,7 @@ agent/latent_walk.py. Output: paths/g<g>/<cond>/ in the G1 package format (scrip
 - manifest.json: N, q, the walk, the render check (20 tiles re-rendered from their z and snapshot), sha256 of every file.
 In a latent walk every step lands on a new tile (a new z, or the same z in a later snapshot), so N = steps + 1 and each tile is met
 once; the curious weights are then exp(I / tau) of that one encounter.
---test: from runs/g<g-1>/latent_test/ into runs/g<g>/test/paths/, labelled TEST, N = the test walk's tiles.
+--test: from runs/landsat1/g<g-1>/latent_test/ into runs/landsat1/g<g>/test/paths/, labelled TEST, N = the test walk's tiles.
 """
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ def colour(a: np.ndarray) -> dict:
 
 def build(cond: str, gen: int, test: bool) -> Path:
     t0 = time.time()
-    src = ROOT / "runs" / f"g{gen - 1}" / ("latent_test" if test else "latent") / cond
-    dst = (ROOT / "runs" / f"g{gen}" / "test" / "paths" / cond) if test else ROOT / "paths" / f"g{gen}" / cond
+    src = ROOT / "runs" / "landsat1" / f"g{gen - 1}" / ("latent_test" if test else "latent") / cond
+    dst = (ROOT / "runs" / "landsat1" / f"g{gen}" / "test" / "paths" / cond) if test else ROOT / "paths" / f"g{gen}" / cond
     walk = json.loads((src / "walk.json").read_text())
     meta = json.loads((src / "meta.json").read_text())
     s = pd.read_parquet(src / "steps.parquet").sort_values("step").reset_index(drop=True)

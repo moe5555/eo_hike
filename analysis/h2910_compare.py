@@ -2,7 +2,7 @@
 
     python analysis/h2910_compare.py
 
-Reads runs/global_perception_1k_s{0,1} and runs/h2910_<character>_s{0,1} (missing runs are skipped). Writes to
+Reads runs/sentinel2/global_perception_1k_s{0,1} and runs/sentinel2/h2910_<character>_s{0,1} (missing runs are skipped). Writes to
 notes/06_characters/: summary.csv (one row per run), maps_world.png, maps_milan.png (±6° around the start),
 curves.png (unique tiles, held-out MSE, boredom B over steps), and prints a per-character table.
 
@@ -39,7 +39,7 @@ def runs() -> list[tuple[str, int, Path]]:
     out = []
     for ch, stem in CHARACTERS.items():
         for s in SEEDS:
-            r = ROOT / "runs" / f"{stem}_s{s}"
+            r = ROOT / "runs" / "sentinel2" / f"{stem}_s{s}"
             if (r / "steps.parquet").exists():
                 out.append((ch, s, r))
     return out
@@ -204,7 +204,7 @@ PARIS = {"Bored": "h2910_bored_paris_s0", "Globalist": "h2910_globalist_paris_s0
 
 def paris() -> None:
     """Part 2: the two 5,000-step walks from Paris. Whole-run stats, per-1,000-step blocks, maps and curves."""
-    rs = [(ch, 0, ROOT / "runs" / r) for ch, r in PARIS.items() if (ROOT / "runs" / r / "steps.parquet").exists()]
+    rs = [(ch, 0, ROOT / "runs" / "sentinel2" / r) for ch, r in PARIS.items() if (ROOT / "runs" / "sentinel2" / r / "steps.parquet").exists()]
     df = pd.DataFrame([stats(*r) for r in rs])
     df.to_csv(OUT / "paris_summary.csv", index=False)
     blocks = []

@@ -8,7 +8,7 @@ extreme peaks of I from squashing all other steps into one duration.
 Each tile is rendered through the walker's one view (data.landsat1_store.render: CIR, tone, fixed stretch, bilinear) to
 the frame height, centred on a black 1920 x 1080 frame. Hard cuts; a wait or a return shows the same place again.
 
-    .venv/bin/python scripts/film_drive.py runs/dryrun/curious/w002
+    .venv/bin/python scripts/film_drive.py runs/landsat1/dryrun/curious/w002
 """
 import argparse
 import json

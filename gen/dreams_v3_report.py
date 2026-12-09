@@ -1,7 +1,7 @@
 """Dreams v3 report: contact sheets, home vs dream, dream origins, reference sheet, search strips (+ MP4),
 memorisation check and dreams.parquet.
 
-    python -m gen.dreams_v3_report runs/global_baseline_s0 runs/confined_baseline_s0
+    python -m gen.dreams_v3_report runs/sentinel2/global_baseline_s0 runs/sentinel2/confined_baseline_s0
 
 Reads the searches written by gen/dream_search.py (A, B, A0 under the global run, C under the confined run),
 the plain samples in <global run>/dreams_v3/reference/, and the GAN training sets in data/v3/.

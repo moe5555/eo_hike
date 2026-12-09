@@ -1,6 +1,6 @@
 """Step-by-step viewer of a two-eye walk (experiment 12): the e09 viewer (analysis/e09/walk_viewer.py) plus a card for the two eyes.
 
-    python analysis/e12/walk_viewer.py runs/e12_two_top4_s0 [--out DIR]     # -> <run>/viewer/index.html, tiles beside it
+    python analysis/e12/walk_viewer.py runs/landsat1/e12_two_top4_s0 [--out DIR]     # -> <run>/viewer/index.html, tiles beside it
 
 Everything of the e09 viewer (path map, compass of offers, timeline, filmstrip, keys), and per step a "Two eyes" card:
 - the tile as the walker saw it with its 4 x 4 grid: each crop's novelty rank (0 = most novel), the top-k crops outlined, the top crop
@@ -29,6 +29,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "analysis" / "e09"), str(ROOT)]
 import walk_viewer as V  # noqa: E402  (analysis/e09/walk_viewer.py; its import sets the rest of sys.path)
+
+V.RUNS = ROOT / "runs" / "landsat1"  # the e09 viewer reads runs/sentinel2/; e12 and the clock walks are Landsat 1 (scripts/sort_runs.py)
 
 SEEN = ("green", "red", "nir08")
 DEATHS = ROOT / "notes" / "12_two_eye" / "results" / "deaths.csv"
@@ -220,7 +222,7 @@ def main() -> None:
     a = ap.parse_args()
     rd = Path(a.run).resolve()
     out = Path(a.out) if a.out else rd / "viewer"
-    page = V.build(str(rd.relative_to(V.RUNS.resolve())), out, a.px, a.quality)  # nested runs too (runs/dryrun/curious/w002)
+    page = V.build(str(rd.relative_to(V.RUNS.resolve())), out, a.px, a.quality)  # nested runs too (runs/landsat1/dryrun/curious/w002)
     cfg = yaml.safe_load((rd / "config.yaml").read_text())
     E = eye_data(rd, cfg, open_store(cfg), out, a.px, a.quality)
     if E is None:

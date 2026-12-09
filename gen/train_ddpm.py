@@ -3,12 +3,12 @@
     python -m gen.train_ddpm data/sets/baseline_s0 path_weighted --steps 15000
     python -m gen.train_ddpm --bench            # time 200 steps on random data
     python -m gen.train_ddpm data/sets/baseline_s0 path_weighted --bank data/crops/10m_64.npz \
-        --out runs/baseline_s0/dreams_v2/models/10m_64_path_weighted --amp fp16      # dreams v2
+        --out runs/sentinel2/baseline_s0/dreams_v2/models/10m_64_path_weighted --amp fp16      # dreams v2
 
 Same architecture, init seed, data seed, steps and batch for every set. Each batch draws 64
 tiles with replacement proportional to weight (torch.multinomial = WeightedRandomSampler),
 then a random 64x64 crop, random flip and 90-degree rotation, all on the GPU.
-Keeps an EMA of the weights (decay 0.999) for sampling. Writes runs/ddpm/<sets>/<set>/.
+Keeps an EMA of the weights (decay 0.999) for sampling. Writes runs/sentinel2/ddpm/<sets>/<set>/.
 
 --bank: draw from a fixed crop bank (gen/hires.py) instead of cropping the 256 px tiles; each
 crop inherits its tile's weight, then the same flip + 90-degree rotation. --amp fp16 (with a
@@ -102,7 +102,7 @@ def train(sets_dir: Path | None, set_name: str, steps: int, batch: int, seed: in
             all_tiles = np.load(ROOT / "data" / "tiles.npy", mmap_mode="r")
             tiles = torch.from_numpy(np.ascontiguousarray(all_tiles[s.tile_idx.to_numpy()])).to(dev)
             weights = torch.tensor(s.weight.to_numpy(), dtype=torch.float32, device=dev)
-        out = out or ROOT / "runs" / "ddpm" / sets_dir.name / set_name
+        out = out or ROOT / "runs" / "sentinel2" / "ddpm" / sets_dir.name / set_name
         out.mkdir(parents=True, exist_ok=True)
         (out / "train.json").write_text(json.dumps(info, indent=2))
 

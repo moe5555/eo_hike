@@ -589,7 +589,7 @@ setInterval(() => { if (playing) for (let i = cur + 1; i < Math.min(N, cur + 30)
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run", nargs="?", default="e09_v1_long_s0")
-    ap.add_argument("--out", type=Path, default=None, help="folder for index.html and tiles/ (default runs/<run>/viewer)")
+    ap.add_argument("--out", type=Path, default=None, help="folder for index.html and tiles/ (default runs/sentinel2/<run>/viewer)")
     ap.add_argument("--px", type=int, default=256)
     ap.add_argument("--quality", type=int, default=82)
     a = ap.parse_args()

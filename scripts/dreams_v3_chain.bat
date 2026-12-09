@@ -3,7 +3,7 @@ rem Dreams v3: after base finishes, train agent_finetune (resumed from base's fi
 rem   start "" /min scripts\dreams_v3_chain.bat       (from the repo root; waits for base's kimg-3000 snapshot)
 setlocal enabledelayedexpansion
 cd /d "%~dp0.."
-set BASEDIR=runs\global_baseline_s0\dreams_v3\gan\base
+set BASEDIR=runs\sentinel2\global_baseline_s0\dreams_v3\gan\base
 :wait
 set FOUND=
 for /f "delims=" %%f in ('dir /b /s "%BASEDIR%\network-snapshot-003000.pkl" 2^>nul') do set FOUND=%%f

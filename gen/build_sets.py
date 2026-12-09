@@ -1,7 +1,7 @@
 """Path -> three equal-size training sets with per-tile weights.
 
-    python -m gen.build_sets runs/baseline_s0                    # alpha_s=1, alpha_b=0.5
-    python -m gen.build_sets runs/baseline_s0 --alpha_b -0.5     # the other reading of "weighted by boredom"
+    python -m gen.build_sets runs/sentinel2/baseline_s0                    # alpha_s=1, alpha_b=0.5
+    python -m gen.build_sets runs/sentinel2/baseline_s0 --alpha_b -0.5     # the other reading of "weighted by boredom"
 
 Per unique visited tile i (first visit): surprise_i = z-scored e, boredom_i = B on arrival,
 w_i = clip(exp(alpha_s * surprise_i - alpha_b * boredom_i), 0.2, 5.0).

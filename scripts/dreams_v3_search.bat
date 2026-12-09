@@ -5,8 +5,8 @@ rem B, C (+ base plain samples) after base; A (+ finetune samples) after agent_f
 rem the report after agent_scratch. Same R sweep, seeds and betas for every condition.
 setlocal enabledelayedexpansion
 cd /d "%~dp0.."
-set G=runs\global_baseline_s0
-set C=runs\confined_baseline_s0
+set G=runs\sentinel2\global_baseline_s0
+set C=runs\sentinel2\confined_baseline_s0
 set GAN=%G%\dreams_v3\gan
 set SWEEP=--reach 0.7 1.0 1.5 2.0 3.0 --seed 0 1 2 --beta 0.3 0
 set REF=%G%\dreams_v3\reference
