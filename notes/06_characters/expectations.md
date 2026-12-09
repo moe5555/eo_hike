@@ -376,3 +376,28 @@ Moe, 2026-11-24: one more generation at the same rules ("G5 at the same rules": 
 178. **Time and boredom in G5 walks:** both walkers reach the last snapshot within the first 3 % of steps, and the Null's time path is again steps 27, 244 and 276. 90° jumps stay below 8 % of steps for both.
 
 *2026-11-25: G5 ended early by Moe's decision (training stopped at 2,252 and 2,004 kimg, no readouts). 174–178 are not scored and stay open.*
+
+## Experiment 13: does the curious walker follow the edges of the archive? (added 2026-12-09 17:55, before the edge readout; Moe's decision of 2026-12-09)
+
+Moe, 2026-12-09: write the predictions, then run the edge readout offline on existing walks. No new walks. Code: `analysis/e13_edges/readout.py`; results in `notes/13_edges/`.
+
+**What was seen before these were written.** The hypothesis comes from the dry runs (3 curious and 3 Null walks, q = 1), read on 2026-12-09 at about 17:30:
+- edge steps 5–6 % for curious against 1–2 % for the Null;
+- runs of 10 or more consecutive edge steps: 1–3 per curious walk, none for the Null;
+- fill chosen above offered in 16 of 18 blocks of about 500 steps.
+
+The dry runs are therefore not a test. Also seen before: the e12 report's tile-level fill selection table (selz per condition, `notes/12_two_eye/observations.md`). **Not seen:** any edge share, edge run, brightness-controlled fill effect or crop-level adjacency in the e12 mission walks (`e12_l1_*`, 8 curious conditions × 2 seeds, Null × 2 seeds, 1,000 steps each).
+
+**Definitions, fixed here.**
+- An *edge tile* has fill (no-data pixels in the archive as stored) above 1 % of its pixels.
+- An *edge run* is a maximal run of consecutive chosen edge tiles.
+- Steps from 50, as in e12.
+- Hint: both seeds of a curious condition outside the Null's two-seed range, on the same side (CHARTER).
+
+179. **Edge share (e12 mission):** the share of steps on edge tiles is above both Null seeds, for both seeds, in at least 6 of the 8 curious conditions.
+180. **Edge runs:** pooled over the 16 curious walks there are at least 4 edge runs of 10 or more steps; the two Null walks have none. In at least 12 of the 16 curious walks, the longest edge run is longer than the longer of the two Null walks' longest runs.
+181. **Choice beyond what is offered:** chosen minus offered edge share is positive in at least 12 of the 16 curious walks, and within ±0.01 in both Null walks.
+182. **Not darkness (the main competing explanation):** in a conditional logit over each step's offers with fill and brightness (both z-scored within the step), the fill coefficient for the pooled curious walks is positive, with a 95 % interval clear of zero (bootstrap over blocks of 50 steps). For the pooled Null walks the interval spans zero. Low confidence, about even odds: the curious walkers select against brightness, and fill is black.
+183. **The eye looks at the boundary, in both walkers:** on chosen tiles with partial fill (more than 1 % of the tile, at least 4 crops below 5 %), the top crop is a crop below 5 % fill that touches (4-neighbour) a crop above 50 % fill more often than the tile's other crops below 5 % fill do. This holds for the pooled curious walks and the pooled Null walks alike, since it tests the eye and not the choice.
+184. **Which edge** (descriptive, no prediction): the share of edge steps whose fill lies on the east or west side of the tile (the swath edge) against the north or south side (a scene boundary within a pass, cut by the one-product-per-date rule), for curious and Null.
+185. **Generation 1 (the PC, to be read once its runs are sorted):** the curious walk is above the Null on edge share and on chosen minus offered in all 3 start-cell pairs, and has more edge runs of 10 or more steps in at least 2 of the 3.
