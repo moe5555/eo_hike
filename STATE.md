@@ -1,117 +1,105 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-11-25, 20:10 (G1–G4 recursion and the Landsat 1 upscaler done and reported in `notes/recursion_report.md`, 169–173 scored; G5 ended early by Moe's decision, training stopped at 2,252 and 2,004 kimg with no readouts; the pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-09, 13:30 (the Charter for the nine-band world and the Landsat 1 work removed from this branch; the nine-band build, the walk part, on the Mac: store, walker with both compasses, packages and the walk runner built and run end to end; `notes/nineband_build_report.md`. The observer and the GAN wait for the PC. Nothing long is started until Moe says go).
 
 # Where we are, in thesis terms
+The thesis has moved to an operational contrast (`notes/brief_nineband_build.md`, Moe, 2026-12-08). The same nine bands are seen by an untasked eye, the walker, and by a tasked eye, Dynamic World. The two eyes share their senses and differ in their purpose.
+
+- **The Landsat 1 work** (generations 1–4 reported, G5 stopped early, the upscaler) stays on the `landsat-1` branch and is not extended.
+- **Nothing in the nine-band world is evidence yet.** Only smoke walks have run: one walk per condition, 80–200 steps. The numbers below describe the build, not the walkers.
+
 ## RQ1:
 How do practices of moving without a predetermined destination, like wayfaring or the dérive, translate to an untasked, step-wise traversal of the planetary image, already cut into scenes, scan lines and tiles?
 
-- **The world** is the archive of one instrument, Landsat 1 (1972–78), with every acquisition of every cell, one product per date. It was rebuilt on the PC and proven identical to the Mac's world (`runs/g1/world_check.md`).
-- **The archive shapes the traversal:**
-  - from mid-1974, only ~422,000 of 1.47 M cells are ever imaged again;
-  - there is a winter gap from November 1976 to January 1977;
-  - from April 1977 the green band is uncalibrated.
-- **Under the thinned time offer (q = 0.10) the wanderers became movers** (`notes/gen1_report.md`): waits were 0.3 % of steps. Both walkers' clocks crossed the mission at the same pace, and each walk ended by `linger`.
-- **"Far from its own time" is the archive,** not the walker: the closest-acquisition rule meets the coverage collapse after mid-1974. Curious and Null are alike.
-- **Moving in a GAN's world** (`notes/gen1_latent_report.md`): positions are latents on a sphere and the compass is 8 offers in a random plane. The step is calibrated so that a step at α_min changes a tile's colour character as much, relative to a random jump, as a real 15 km step did: α_min 19.0° (curious) and 14.0° (null).
-  - **Under "snapshot as time" waiting is a short opening phase:** four kept snapshots allow three waits; both walkers took all three and reached the last snapshot by step 130 and 276 of 9,999.
-  - **The radius rule behaves as on the planet:** about half the steps at α_min, a fifth to a quarter as 90° boredom jumps.
+- **The world** is Major TOM Core-S2L1C: 2,238,689 cells, one product per cell (the earliest), with nodata kept.
+  - Cover: land 59 %, ocean 37 %, coast 4 %.
+  - 80.8 % of the products are at processing baseline ≥ 04.00, which gets the 1000 DN offset.
+- **The world has holes by design:** the base-GAN sample and the thread pool are reserved by seed (20261209; provisional 20,000 each) and are not offered by the geographic compass, which snaps to the nearest remaining cell.
+- **No clock, no time offer:** Core holds one acquisition per cell, so the walk is a movement in space only. The acquisition date is metadata.
+- **The archive shows itself in two quirks, kept as stored:**
+  - in 7,197 two-product cells, the metadata can name a product that its row does not hold (9 cases met so far, all in two-product cells);
+  - whole fill tiles (DN 0) are in the world, and the curious smoke walk chose them three times in 120 steps on an Arctic coast.
+- **The two compasses move differently, as built** (smoke, not evidence): the geographic walk stepped 15 km on 114 of 120 steps; the thread walk's steps had a median ground distance of 8,632 km.
 
 ## RQ2:
-Which paths do algorithms driven by novelty, learning progress and boredom cut through the computational planetary image, and how much of their attention follows the terrain, how much the idiosyncrasies of their perception, and how much the artefacts of the instrument, where data and phenomenon come apart?
+Which paths do algorithms driven by novelty, learning progress and boredom cut through the computational planetary image, and how much of their attention follows the terrain, how much the idiosyncrasies of their perception?
 
-- **Generation 1:** three walks per condition; hints, not leads (`notes/gen1_report.md`).
-  - **Clear over cloud** is the most consistent hint: curious choices have cloud 0.155 against 0.214 offered; the Null shows no gap.
-  - **Waits for learning:** at curious waits the progress z is 0.91, against 0.41 at moves.
-  - **The curious walker revisits less** and covers more cells per step.
-  - **Interest at the choice:** glance 0.38, grid 0.35, progress 0.26.
-- **What the weighting picks** (`notes/gen1_gan_report.md`):
-  - The heaviest 64 tiles are an apparatus-heavy tail: more striped and cloudier, with fill ×4, night ×4 and more saturation flags.
-  - The broader top 10 % is clear, slightly darker and striped.
-- **In a GAN's world** (`notes/gen1_latent_report.md`; one walk each, a hint): the curious walker chooses more textured, more banded, redder offers and avoids the black green band; the Null shows no gap. "Clear over cloud" does not carry over as a white-share preference. Interest shares at the choice stay at the real proportions (0.38 / 0.33 / 0.29).
-- **What holds the walkers in a GAN's world is the instrument's line structure** (`notes/gen3_gan_report.md`, finding 2; post hoc, G1 and G2 walks):
-  - tile stripes correlate with interest (ρ +0.07 to +0.30);
-  - striped tiles bring close offers about twice as often, in the Null as much as in the curious walker.
-  - Set by hand: the radius rule and the eyes. Emerged: that stripes are what the eyes find interesting.
+- No walks beyond smoke. The walker is generation 1's two-eye walker, frozen, with nine input channels (top-4, w_glance 1, temperature 0.5, the G1 drive and radius rule).
+- The logs every readout needs are in place: per step, the tile, the novelty of every grid cell, the top-4 cells, the interest split, and the drive and radius (or rank).
 
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
 
-- **Generation 1 GANs done** (`notes/gen1_gan_report.md`): 3,840 kimg each, healthy and not yet converged (FID curious 17.8, null 23.2, each against its own set).
-  - **G1-curious covers its world less** than G1-null: recall 0.096 against 0.182 in 32 px space. The weighting does not explain the gap; the curious package is rougher and more varied within the tile.
-  - **The apparatus survives selectively:**
-    - banding along rows is kept or amplified;
-    - fill and the black green band of 1977 are smoothed away (0.30 × and 0.11 × their training share);
-    - curious keeps about 3 × more of the band than null does.
-  - **Visual leads, not measured:** the extremes and some latent regions of curious run to flat band-yellow and scan-line texture; those of null run to fill-like black bars and magenta striping.
-  - One path and one seed per condition; the era confound is small.
-- **Generation 2 under way** (Moe, 2026-11-16; `notes/brief_g2.md`): G2-curious trained on the G1-curious latent walk (weighted at ESS 0.5 N: τ = 2.62, max/median 69), G2-null on the G1-null latent walk (unweighted). Packages built 13:30 (render check passed), datasets 13:35, tag g2-paths. Same rules as G1, 3,840 kimg, then fresh walkers in G2. Predictions 164–168 are dated before any G2 package.
-  - About 1–3 % of each G2 package comes from the earlier G1 snapshots; the rest is the 3,840 kimg world.
-- **Generation 2 GANs done** (`notes/gen2_gan_report.md`; one walk, GAN and seed per condition, so hints; the era confound of the G1 packages carries through).
-  - **Each G2 learned its own world much more completely** (recall 0.53 and 0.65 against G1's 0.10 and 0.18).
-  - **Coverage of the real G1 package rose for curious (0.098 → 0.171) and held for null.** No collapse by the hand-set rule.
-  - **The colour spread across samples narrowed by 16–38 % in both**, while the distance between neighbouring samples did not fall.
-  - **Banding rose in both loops** (curious 1.66 → 1.74, null 0.98 → 1.19); the 1977 green band thinned again in both. The Null's walk itself was 18 % rougher than its GAN's samples: the radius rule acts in the Null too.
-  - **Visual lead:** at the far ends, G2-curious keeps scan lines; G2-null collapses into flat yellow, black and white fields.
-  - Predictions 164, 165, 167 and 168 right; 166 wrong.
-- **G2 latent walks** (`notes/gen2_latent_report.md`): the curious walker almost stopped getting bored (90° jumps 4.7 % against 25 % in G1). The Null's time path is fixed by its seed.
-- **Generation 3 GANs done** (`notes/gen3_gan_report.md`; hints; the era confound carries through).
-  - **Chromatic scan lines grow along both loops:** G3-curious is at 3.8 × the real G1 package, G3-null at 1.9 ×. This uses chroma_y, a post-hoc statistic; the old row roughness cannot see coloured, slanted lines.
-  - **The apparatus grows in the walks, not mainly in the GANs:** packages are ×1.25–2.43 stripier than the GAN they were walked in, and GANs reproduce their package (×1.00–1.16).
-  - **Both walkers linger on stripes, the Null included:** after a striped tile, offers are at α_min about twice as often. The Null's choice is uniform; its radius follows its own drive.
-  - **Coverage of the real package rose again in both** (recall curious 0.18, null 0.22). The loops part in spacing: curious samples closer together (×0.89), null further apart (×1.32). No collapse.
-  - **G3 latent walks** (`notes/gen3_latent_report.md`):
-    - the curious walker no longer lingers on stripes (ρ with interest +0.04), while the Null still does (+0.19, walk tiles ×1.47 stripier than its GAN);
-    - boredom jumps fell in both (3.2 % and 11.7 %);
-    - 172 right for G3.
-  - **By eye:** G3-curious is striped khaki relief with red vegetation almost gone; G3-null is a varied planet again (sea, vegetation, cloud) with flat yellow and white attractors, one copied almost exactly.
-- **Generation 4 GANs done** (`notes/gen4_gan_report.md`; hints; era confound carries through).
-  - **No collapse after four generations.** Recall against the real package stays above G1's in both loops.
-  - **The null loop drifted:** its precision against the real package halved (0.53 → 0.24), down to the curious loop's level, which never moved (0.24–0.26). Colour spread narrowed in both, at every generation.
-  - **Chromatic scan lines at G4:** 4.4 × the real package (curious) and 3.0 × (null). The curious walk stopped adding them after G3; the null walk did not.
-  - **Predictions:** 169 wrong, 170 right, 171 wrong (null part); 172 right (`notes/gen4_latent_report.md`).
-  - **G4 latent walks:** the Null walker too stopped lingering on stripes (one generation after curious). Neither walk now adds stripes; boredom jumps are down to a few per cent in both.
-  - **The recursion as a whole** (`notes/recursion_report.md`): no collapse; the instrument's scan lines are what the recursion amplifies, mostly in the walks through the radius rule and in both walkers; the curious weighting accelerates but does not decide the direction.
-  - **The Landsat 1 upscaler:** +5.4 dB median PSNR over bicubic on held-out cells. It sharpens the scan lines a sample has and does not invent them. Prediction 173 right.
-  - **G5 started and was ended early** (Moe, 2026-11-24: "G5 at the same rules"; 2026-11-25: "end the generation", stop now, no readouts).
-    - Training stopped at 2,252 kimg (curious) and 2,004 kimg (null).
-    - No FID, readouts or latent walks. Predictions 174–178 are not scored.
-    - The snapshots are kept; see `notes/brief_g2.md`, "Ended early".
-  - **By eye:** G4-curious is grey-khaki under fine multicoloured scan lines, with a recurring teal lake with a red rim; G4-null is still more varied, but much stripier than G3-null.
+- No GAN and no observer yet. Both are next, on the PC (D1.3, D2.4–D2.5).
+- **Packages build from both conditions** (from the smoke walks): curious attended crops weighted at ESS 0.5 N, Null crops uniform at the same N. Curious 1,920 crops of 128 px from 57 tiles (τ = 0.572, ESS 0.50 N, max/median 12.4); null 1,920 crops from 52 tiles.
 
 # Decisions taken since the last update, and why
-- **Moe, 2026-11-14:**
-  - latent walks in G1: fresh walkers with the same config, z-sphere calibrated, snapshot as time, queued to start on their own;
-  - the step observer is colour character, not pixel layout.
-- **Moe, 2026-11-16:** generation 2 only, then stop; 3,840 kimg; same rules as G1; "snapshot as time" in every generation.
-- **Moe, 2026-11-25:** end G5 now, no readouts. The pipeline is halted (`halt` in `runs/g1/pipeline_state.json`, plus a STOP file in the G5-curious run); the scheduled task stays enabled but does nothing.
-- **Moe, 2026-11-24:** G5 at the same rules (a latent walk plus GAN training once more), queued after the upscaler.
-- **Moe, 2026-11-17:** G3 and G4 at the same rules; the calibration keeps the real 15 km reference; the time rule stays; the Landsat 1 upscaler after the last generation; then stop for review (`notes/brief_g2.md`, extension).
-- **Mine, within the run instruction:**
-  - **The supervisor's job liveness was fixed** after a reused Windows pid killed one chunk (2026-11-14 19:14; resumed from its snapshot, no kimg lost).
-  - **G2 inherits G1's measured budget and training mode** instead of re-measuring them: same architecture, size and GPU.
-  - **The G2 package render check accepts at most 2 of 255 difference:** the walk rendered offers in batches, so re-rendering one at a time differs in the last bit.
-  - **Faithful enlargement** is integer nearest neighbour; Lanczos is labelled display-only; no learned super-resolution (`notes/upscaling.md`).
-  - **chroma_y added next to row roughness, post hoc (2026-11-21):** the old statistic was blind to what the images show. Predictions stated on row roughness are still scored on it.
+- **Moe, 2026-12-08, the nine-band brief:**
+  - the world: Core-S2L1C, nine bands (Dynamic World's inputs), in Dynamic World's normalised array for walker, GAN and observer;
+  - no time offer; two compasses, geographic and thread (rank shells set by the radius rule);
+  - a fixed step budget of 10,000;
+  - geo-curious, geo-null, thread-curious, thread-null, two seeds each;
+  - a base GAN plus one fine-tune per walk (curious on attended crops, weighted; null on all crops, uniform; equal sizes and kimg);
+  - 256 or 128 px by measured speed; a two-week unattended queue starting in about two weeks.
+  - Why: the operational contrast. Any difference between the two eyes comes from the drive, not the sensorium.
+- **Moe, 2026-12-09, for the build:**
+  - native crops are re-fetched at package time, not stored at walk time;
+  - storage stays uint8, and Gate 1's 1-DN test is the float round trip (the uint8 step is reported);
+  - the world keeps every cell, nodata included; base and pool are reserved by seed and taken out of the geographic world;
+  - the walks and packages are built on the Mac; the observer and the GAN on the PC;
+  - the external disk Touro holds the tile cache.
+- **Moe, 2026-12-09, the Charter:**
+  - the research questions keep their wording (RQ2 shortened by Moe); only the evidence lists changed;
+  - "The recursion" keeps its paragraph as the long-term idea, with a new section for generation one in the nine-band world;
+  - the milestones are the brief's sequence only;
+  - the quirks rule carries over, adapted: nothing repaired apart from the offset and the normalisation.
+- **Moe, 2026-12-09, the Landsat 1 work removed from this branch:**
+  - 299 tracked files went: experiments 10–12, generations 1–5, the recursion and upscaler reports, the Landsat briefs, configs, analysis, data modules and scripts, and the presentation figures. All of it is on `landsat-1`.
+  - Kept, because the nine-band build or the brief uses it: the agent code (including `agent/clock.py` and `agent/walk.py`), `data/tile_store.py`, `global_index.py`, `cache_cap.py`, the supervisor (`scripts/g1_pipeline.py`, `g1_lib.py`, `g1_job.py`, `g1_task.ps1`, `g1_verify.py`), `gen/g1_gan.py`, the StyleGAN patches, `analysis/e12/contact_sheet.py` (imported by `walk.py`) and `configs/gen1/curious.yaml` (cited by the nine-band configs).
+  - Experiments 01–09 stay. `CHANGELOG.md` and `notes/06_characters/expectations.md` stay whole, as history.
+  - The git-ignored Landsat data on the Mac (`data/landsat1/` 16 GB, `data/landsat/` 2.5 GB, and the Landsat runs in `runs/`) is on no branch and was left on disk.
+  - The nine-band code was checked after the removal: it imports and its 5 tests pass.
+- **Within the build** (`notes/nineband_build_report.md`, "Deviations"):
+  - a separate walk module (`agent/walk9.py`), so the Landsat walker is untouched;
+  - the cache is on Touro, bounded (LRU, 150 GB cap per walk config);
+  - one ranged request per tile, with the parquet footers cached and portable;
+  - the reservation is nested, so a larger pool or base needs no redraw;
+  - where the metadata names a product its row does not hold, the stored product is taken, with its own baseline for the offset, and the discrepancy recorded;
+  - fill and below-offset values are clipped to 0 before the log;
+  - the thread query is read from the index (`query_space: index`);
+  - the thread walk's first query is a seeded random crop;
+  - a packed pool for re-indexing (33.7 → 3.7 s per 1,000 tiles to load);
+  - no forgetting set;
+  - the held-out set is 200 world tiles (seed 12345);
+  - a walk runner that resumes, honours a HALT file and checks disk (the kill test passed).
 
 # Waiting for Moe
-- **The quirk observer on GAN samples** (prediction 154; findings 4–5 of the GAN report would be tested by it).
-- **A random-sampling control for the Null loop?** The Null's latent walk is not a neutral sample of its GAN (G2 report, finding 4). G3 shows why: its radius follows its drive, and it lingers on stripes. Sampling each GAN at random would separate the walk's effect from the GAN's; a fixed-radius Null would isolate the radius rule.
-- **chroma_y as a standing observer?** It was chosen after seeing the images. It should be stated before the G4 readouts (about Tuesday) if it is to count.
-- **After G4:** whether to continue the recursion, and what the collapse flag (prediction 170) should be if this one is too strict or too loose.
-- **Whether waiting matters enough to revisit q** for later generations of real walks.
-- **The long phase** (predictions 140–142): finish or drop.
-- **Snapshot as time beyond G2:** with four kept snapshots, waiting is over within the first 3 % of a latent walk. More snapshots, or another rule, if time should matter later.
+- **The pool size, re-index cadence and rank_max** of the thread compass (D2.2; always yours). Measured: 1,000 tiles encode in 1.1 s on MPS; the thread-curious pilot visited 845 of 2,000 pool tiles in 2,000 steps. Proposed: P = 20,000, packed, re-indexing every 1,000 steps on the PC (5,000 on the Mac), rank_max 0.1 P (the pilots sat at the cap on 17 % of steps).
+- **The start lists:** uniform over the archive, so 37 % of starts are open ocean (both geo seeds start at sea). Keep, or land and coast only? Either way a premise.
+- **The weighting's start-up transient:** in the smoke package, the first 10 % of steps hold 27 % of the weight. Keep it, leave the drive's first 50 steps out, or weight on z-scored novelty.
+- **Whole fill tiles:** kept as stored unless you decide otherwise (the curious smoke walk chose them three times in 120 steps).
+- **The base and pool sizes:** provisional until the pool answer; the reservation is nested, so it can grow without redrawing.
+- **The radius rarely leaves r_min** on the geographic compass (86–95 % of steps in two curious walks). Only a note until a full walk; nothing changed.
+- **Where the geographic walks run:** the Mac's line gives 5.5–8 h per walk in the measured regime; the PC's line is not measured.
+- **From the Charter edit:**
+  - RQ2 no longer names the artefacts of the instrument. Does "quirk selection" stay in its evidence?
+  - RQ1 ("scan lines") and RQ3 ("across generations") keep Landsat-era wording.
 
 # Backlog, in order
-1. **Review with Moe** of `notes/recursion_report.md` and the decisions under "Waiting for Moe":
-   - the Null control;
-   - chroma_y or the quirk observer as a standing observer;
-   - whether G5 should be resumed, read out at its current snapshots, or dropped.
-2. **The near-copy** at G1-curious seed 411.
-3. **Open checks of the research note:** the missing ~14k items, the L1GS offset distribution, impulse noise, 6-bit combs.
+1. **On the PC:**
+   - D1.1: free disk, GPU model and clock; confirm the scheduled task `eo_hike_g1` cannot restart anything;
+   - D1.3: the observer (Dynamic World in TensorFlow, OmniCloudMask, the readout function, illegibility thresholds fixed on real data and dated in `expectations.md`); Gate 1 then needs "DW is plausible on known places";
+   - D2.4–D2.5: the 9-channel GAN code, `--augpipe=bg`, smoke training at 128 and 256 px, s/kimg, the resolution rule and kimg budgets proposed;
+   - the PC's own fetch measurement, after copying `cache/meta/` from Touro.
+2. **The thread shell edges:** set from the pilots once the pool size is decided (set by hand, named as a premise).
+3. **D3:** the whole chain small (500-step walks, 50 kimg fine-tunes, the observer on 500 samples each); the supervisor's training half (GAN jobs, snapshot pruning, GPU clock logging) and its kill test; the queue proposed with its projected finish.
+4. **Before the queue:** predictions drafted for sign-off, the build report complete, `STATE.md` and `CHANGELOG.md`. Then wait for "go".
 
 # Next milestone and its risk
-- **The run is stopped for review** (2026-11-25 20:00). Nothing is running on the GPU.
+- **Go/no-go, then the queue** from around 22 December 2026, about two weeks unattended (base GAN, thread walks, 8 fine-tunes, readouts). Hand-in is planned for 11 February 2027.
 - **Risks:**
-  - **The scheduled task `eo_hike_g1` is still enabled** (disabling it was denied from this session). Clearing `halt` would restart the pipeline at the next 15-minute trigger.
-  - **The GPU clock changed during the G5 run** (from about 1,200 to 1,815 MHz since about 18:00 on 2026-11-25; cause unknown). Check it before any further training.
-  - One path, one seed per condition: every comparison across generations is a hint.
+  - **The old Landsat pipeline on the PC:** the scheduled task `eo_hike_g1` was still enabled at the last update, held only by `halt` in `runs/g1/pipeline_state.json`. On this branch its later stages call scripts that are now removed. Disable the task, or keep `halt`, before checking this branch out on the PC.
+  - **The geographic walks are bound by the network:** on the Mac, 2.0–2.9 s per step at ≈ 1.5 new tiles per step, so 5.5–8 h and ~150 GB per 10,000-step walk; up to ~36 h if the drive goes far often. No 429 from Hugging Face in ~3,600 fetches. The PC's line is not measured.
+  - **Dynamic World is not yet checked on real tiles.** If it misreads them, stop and fix the normalisation before anything else.
+  - **The GPU clock changed during G5** (cause unknown). Check it before any training.
+  - **Disk:** the queue's need is not yet projected against the PC's free space (stop and ask below a 20 % margin). The Mac's internal disk has ~27 GB free (Time Machine local snapshots); about 25 GB of it is git-ignored Landsat data and runs.
+  - **Two seeds per condition:** every comparison is a hint.
+  - **Nothing is committed yet:** the nine-band build and the removal of the Landsat files are in the working tree only.

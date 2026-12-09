@@ -33,7 +33,7 @@ def patches(img: torch.Tensor, is_tv: torch.Tensor, K: int, crop_px: int, gen: t
     Noisy-TV tiles (is_tv) are replaced by a fresh noise field every time they are looked at.
     """
     dev = img.device
-    C, H = img.shape[0], img.shape[1]
+    C, H, B = img.shape[0], img.shape[1], img.shape[-1]  # B: channels (3, or 9 for the nine-band walker)
     if bool(is_tv.any()):
         n = int(is_tv.sum())
         small = torch.randint(0, 256, (n, H // TV_BLOCK, H // TV_BLOCK, 3), generator=gen, device=dev, dtype=torch.uint8)
@@ -48,10 +48,10 @@ def patches(img: torch.Tensor, is_tv: torch.Tensor, K: int, crop_px: int, gen: t
     xx = (ox[..., None] + ar)[:, :, None, :]  # C K 1 P
     ci = torch.arange(C, device=dev)[:, None, None, None]
     crops = img[ci, yy, xx]  # C K P P 3
-    x = crops.permute(0, 1, 4, 2, 3).reshape(C * K, 3, crop_px, crop_px).float() / 255.0
+    x = crops.permute(0, 1, 4, 2, 3).reshape(C * K, B, crop_px, crop_px).float() / 255.0
     if crop_px != IN_PX:
         x = F.interpolate(x, size=(IN_PX, IN_PX), mode="area")
-    return x.view(C, K, 3, IN_PX, IN_PX)
+    return x.view(C, K, B, IN_PX, IN_PX)
 
 
 @torch.no_grad()

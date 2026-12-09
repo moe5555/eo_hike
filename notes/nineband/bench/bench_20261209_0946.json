@@ -1,0 +1,19 @@
+{
+  "n": 48,
+  "workers": 8,
+  "failed": 0,
+  "wall_sec": 81.0,
+  "sec_per_tile_wall": 1.688,
+  "mb_per_tile": 10.49,
+  "mb_per_s": 6.21,
+  "fetch_sec_p50": 11.96,
+  "fetch_sec_p95": 21.17,
+  "process_sec_mean": 0.111,
+  "cache_kb_per_tile": 590.8,
+  "footers_fetched": 48,
+  "footer_sec_total": 175.4,
+  "n429": 0,
+  "n429_pause_sec": 0.0,
+  "retries": 0,
+  "cache": "/Volumes/Touro/MASat/s2l1c/bench_cache"
+}

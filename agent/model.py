@@ -1,6 +1,6 @@
 """The agent's self-grown perception: a small conv autoencoder, random init from the seed.
 
-32x32x3 in [0, 1] -> 4 stride-2 convs (32->16->8->4->2) -> linear -> 64-d latent -> mirror.
+32x32xC in [0, 1] (C = in_ch: 3 for every RGB/CIR walker, 9 for the nine-band walker) -> 4 stride-2 convs (32->16->8->4->2) -> linear -> 64-d latent -> mirror.
 ~270k parameters. No normalisation layers, so the progress probe can vmap over clones.
 """
 
@@ -14,9 +14,9 @@ LATENT = 64
 
 
 class ConvAE(nn.Module):
-    def __init__(self, ch: tuple[int, ...] = CH, latent: int = LATENT) -> None:
+    def __init__(self, ch: tuple[int, ...] = CH, latent: int = LATENT, in_ch: int = 3) -> None:
         super().__init__()
-        enc, c_in = [], 3
+        enc, c_in = [], in_ch
         for c in ch:
             enc += [nn.Conv2d(c_in, c, 3, stride=2, padding=1), nn.LeakyReLU(0.2)]
             c_in = c
@@ -26,7 +26,7 @@ class ConvAE(nn.Module):
         dec, rev = [], list(ch[::-1]) + [ch[0]]
         for a, b in zip(rev[:-1], rev[1:]):
             dec += [nn.ConvTranspose2d(a, b, 4, stride=2, padding=1), nn.LeakyReLU(0.2)]
-        dec += [nn.Conv2d(ch[0], 3, 3, padding=1), nn.Sigmoid()]
+        dec += [nn.Conv2d(ch[0], in_ch, 3, padding=1), nn.Sigmoid()]
         self.dec = nn.Sequential(*dec)
         self.ch = ch
 

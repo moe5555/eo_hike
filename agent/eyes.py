@@ -48,13 +48,13 @@ def grid_offsets(C: int, H: int, device) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def grid_crops(img: torch.Tensor) -> torch.Tensor:
-    """uint8 [C, H, W, 3] -> [C, 16, 3, 32, 32] in [0, 1]: the 4 x 4 grid, each crop area-averaged to 32 px."""
+    """uint8 [C, H, W, B] -> [C, 16, B, 32, 32] in [0, 1]: the 4 x 4 grid, each crop area-averaged to 32 px."""
     C, H = img.shape[0], img.shape[1]
     return S.patches(img, torch.zeros(C, dtype=torch.bool, device=img.device), N_CROPS, H // GRID, None, grid_offsets(C, H, img.device))
 
 
 def glances(img: torch.Tensor) -> torch.Tensor:
-    """uint8 [C, H, W, 3] -> [C, 3, 32, 32] in [0, 1]: the whole tile area-averaged to 32 px."""
+    """uint8 [C, H, W, B] -> [C, B, 32, 32] in [0, 1]: the whole tile area-averaged to 32 px."""
     x = img.permute(0, 3, 1, 2).float() / 255.0
     return F.interpolate(x, size=(S.IN_PX, S.IN_PX), mode="area")
 
@@ -99,13 +99,14 @@ class TwoEye:
         self.glance_replay = int(cfg.get("glance_replay_batch", 15))
         self.lr, self.probe_steps, self.update_steps = float(cfg["lr"]), int(cfg["probe_steps"]), int(cfg["update_steps"])
         aw = float(cfg.get("ae_width", 1.0))
+        self.in_ch = int(cfg.get("in_ch", 3))  # 9: the nine-band walker (notes/brief_nineband_build.md, D2.1); the scales are unchanged
         # the global torch RNG is seeded by walk.py (stream "init"): the grid network first, then the glance network
-        self.grid = ConvAE(tuple(int(c * aw) for c in CH), int(LATENT * aw)).to(dev)
-        self.glance = ConvAE(tuple(int(c * aw) for c in CH), int(LATENT * aw)).to(dev)
+        self.grid = ConvAE(tuple(int(c * aw) for c in CH), int(LATENT * aw), self.in_ch).to(dev)
+        self.glance = ConvAE(tuple(int(c * aw) for c in CH), int(LATENT * aw), self.in_ch).to(dev)
         self.opt_grid = torch.optim.Adam(self.grid.parameters(), lr=self.lr)
         self.opt_glance = torch.optim.Adam(self.glance.parameters(), lr=self.lr)
-        self.buf = torch.zeros(int(cfg["buffer_size"]), 3, S.IN_PX, S.IN_PX, device=dev)
-        self.gbuf = torch.zeros(int(cfg.get("glance_buffer_size", cfg["buffer_size"])), 3, S.IN_PX, S.IN_PX, device=dev)
+        self.buf = torch.zeros(int(cfg["buffer_size"]), self.in_ch, S.IN_PX, S.IN_PX, device=dev)
+        self.gbuf = torch.zeros(int(cfg.get("glance_buffer_size", cfg["buffer_size"])), self.in_ch, S.IN_PX, S.IN_PX, device=dev)
         self.buf_n = self.buf_ptr = self.gbuf_n = self.gbuf_ptr = 0
         self.tiles: list[int] = []  # one entry per visit: the crop-to-tile map of every memory
         self.mem_crop: torch.Tensor | None = None  # [M, 16, D]

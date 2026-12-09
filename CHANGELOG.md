@@ -2,6 +2,46 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-09: the Charter and STATE for the nine-band world; the Landsat 1 work removed from `sentinel-9band`
+
+- **What changed.**
+  - `CHARTER.md` rewritten from `notes/brief_nineband_build.md` and Moe's answers:
+    - the wanderer, the world and the norms are now nine-band;
+    - the RQ wording is kept, and only the evidence lists changed;
+    - the recursion paragraph is kept, with a section for generation one;
+    - the milestones are the brief's sequence.
+  - `STATE.md` rewritten for the nine-band world.
+  - 299 tracked Landsat 1 files removed from this branch (Moe: "get rid of all the Landsat-1 work in this branch, not from any other branch"):
+    - experiments 10–12, generations 1–5, the recursion and the upscaler;
+    - the Landsat briefs, configs, analysis, data modules and scripts, and the presentation figures.
+  - `notes/README.md`: experiments 10–12 now point to `landsat-1`.
+- **Why this approach.**
+  - Kept, by Moe's choice: shared code the build imports or the brief names (agent code, `data/tile_store.py`, the `g1_*` supervisor, `gen/g1_gan.py`, the StyleGAN patches) and experiments 01–09.
+  - Also kept, because kept code imports them: `scripts/g1_verify.py` (imported by `gen/g1_gan.py`) and `analysis/e12/contact_sheet.py` (imported by `agent/walk.py`).
+  - `CHANGELOG.md` and the expectations file stay whole, as history.
+  - Git-ignored Landsat data stays on disk, since it is on no branch.
+- **What I expect.**
+  - The nine-band code is unaffected: it imports cleanly and `tests/test_nineband.py` passes after the removal.
+  - The Landsat paths in `agent/walk.py`, `data/tile_store.py` and `scripts/g1_lib.py` now fail if called; nothing in the nine-band build calls them.
+
+## 2026-12-09: the nine-band build, the walk part (Mac)
+
+- **What changed.** On branch `sentinel-9band`, per `notes/brief_nineband_build.md` and Moe's answers of 2026-12-09 (re-fetch native crops at package time; uint8 storage, gated on the float round trip; keep every cell and reserve base and pool by seed; build walks and packages on the Mac):
+  - `data/s2l1c_store.py`: the Core-S2L1C index (2,238,689 cells), the nested base/pool reservation and the start lists, the nine-band store (offset, bilinear 20 → 10 m, Dynamic World's normalisation verbatim at `google/dynamicworld@0dd288f`, a 256 px eye view, native on demand, quirks), and the bench and round-trip commands;
+  - `agent/walk9.py`, the walker on nine bands (geographic or thread compass, a fixed step budget, resume), and `agent/thread_compass.py`;
+  - `in_ch` in `agent/model.py`, `signals.py` and `eyes.py` (default 3, so earlier walks are unchanged);
+  - `scripts/s2_package.py` (packages) and `scripts/nineband_walks.py` (an unattended, resuming walk runner for Windows and macOS);
+  - `configs/nineband/` (four conditions, start lists) and `tests/test_nineband.py`;
+  - `notes/nineband_build_report.md` and `notes/nineband/` (bench, round trip, split).
+- **Why this approach.**
+  - The Mac's line (~7 MB/s) bounds every geographic step, so the store reads each tile with one ranged request and caches footers and eye views on Touro, leaving native crops to the package builder.
+  - A separate walk module keeps the Landsat walker (`agent/walk.py`) untouched while reusing its eyes, drive, radius rule and choice.
+  - The reservation is nested so that Moe's pool-size decision doesn't redraw anything.
+- **What I expect.**
+  - The geographic walks will be bound by the network on any machine. Their cost per step grows with the radius the drive sets, and the 600-step pilot measures that.
+  - The thread walks will be bound by the re-indexing of the pool (disk reads) unless the pool is kept in RAM.
+  - The observer and the GAN are next, on the PC.
+
 ## 2026-11-25, evening: G5 ended early (Moe); pipeline halted for review
 
 - **What changed.**
