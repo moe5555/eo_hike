@@ -32,6 +32,12 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - striped tiles bring close offers about twice as often, in the Null as much as in the curious walker.
   - Set by hand: the radius rule and the eyes. Emerged: that stripes are what the eyes find interesting.
 
+- **Experiment 13, edges of the archive** (`notes/13_edges/report.md`; e12 mission walks, 2 seeds per condition):
+  - Following the edges where a scene ends is the world's doing: the Null does it as much, and edge share follows how far a walk travels. This is a negative result for the dry-run hint.
+  - The curious walker's own part is a small lean toward edge tiles (1.11 × offered, 14 of 16 walks), which holds against brightness.
+  - Three quarters of edges are scene boundaries within a pass, cut by one product per date.
+  - 179, 180 and 183 wrong; 181 and 182 right; 185 (generation 1) open on the PC.
+
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
 

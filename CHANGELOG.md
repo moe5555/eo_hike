@@ -2,6 +2,19 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-09, evening: experiment 13, edges of the archive (offline readout; 179–184 scored)
+
+- **What changed.**
+  - Predictions 179–185 were written and committed (`6e2bad0`) before the readout.
+  - `analysis/e13_edges/readout.py` reads edge share, edge runs, a conditional logit of fill against brightness, the top crop on edge tiles, and the side of the fill. It ran on the e12 mission walks (the test) and the dry runs (the source of the hypothesis).
+  - Report: `notes/13_edges/report.md`; tables in `notes/13_edges/results/`.
+- **Why this approach.** The dry runs suggested the curious walker follows the edges of the archive, a pattern the Null never showed. The e12 walks exist, were never read for edges, and include a Null, so they test the idea without new walks.
+- **What came out.**
+  - Following edges is the world's doing: a Null walk ran 171 steps along edges, and edge share follows how far a walk travels.
+  - What is the curious walker's own is a small, steady lean toward edge tiles: 1.11 × the offered share in 14 of 16 walks, and the fill coefficient +0.091 with brightness held (Null +0.007).
+  - 179 and 180 wrong, 181 and 182 right, 183 wrong.
+- **What I expect.** Generation 1 on the PC (185) shows the lean in all three start-cell pairs, and edge runs again in both walkers.
+
 ## 2026-12-09: runs/ sorted by world (Moe)
 
 - **What changed.**

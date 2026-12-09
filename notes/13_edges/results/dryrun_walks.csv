@@ -1,0 +1,7 @@
+condition,walk,steps,edge_share,offered_edge_share,chosen_minus_offered,edge_runs,runs_ge10,longest_run,mean_run
+curious,w000,2950,0.0576,0.0437,0.0139,98,2,18,1.7347
+curious,w001,2950,0.0569,0.0408,0.0161,48,3,35,3.5000
+curious,w002,2950,0.0492,0.0412,0.0079,78,1,12,1.8590
+null,w000,2950,0.0051,0.0040,0.0010,14,0,2,1.0714
+null,w001,2950,0.0159,0.0147,0.0012,35,0,5,1.3429
+null,w002,869,0.0138,0.0109,0.0029,6,0,7,2.0000
