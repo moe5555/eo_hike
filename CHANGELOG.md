@@ -2,6 +2,29 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-09, late evening: experiments 14 and 15 read out (186–194 scored)
+
+- **What changed.**
+  - The batch finished at 22:30: 20 walks, none failed, 43 GB free.
+  - `analysis/e14_mixed/readout.py` was fixed and extended:
+    - "near" is cut at 30.5 km, so the mixed slot of 30.2 km counts as the "30 km" of prediction 186;
+    - post-hoc columns: places under shuffling, P(near after near), the correlation of the drive with the next distance, brightness coverage;
+    - a per-distance novelty table (`mixed_slot_novelty.csv`).
+  - `analysis/e14_mixed/fill_images.py` refetched the 31,967 offered tiles that the 15 GB cache cap had evicted during the batch. Without them, brightness (189) was read on a subset.
+  - Report: `notes/14_mixed/report.md` (e15 points there).
+- **Why this approach.** One report for both experiments, since prediction 194 compares all three designs on the same eight seed pairs.
+- **What came out.**
+  - **Mixed offers give curiosity a shape the Null does not have:**
+    - near steps on 38–44 % of steps against 25–26 %;
+    - near offers more novel than far ones only for the walker that chose its ground (+0.50 against −0.44 SD);
+    - (post hoc) interest pulls the next step closer without a rule;
+    - stronger cloud and brightness tastes.
+  - Places come back only as short bursts.
+  - **The absolute yardstick collapses:** every offer is more novel than the held-out median, so the curious walker never leaves 15 km.
+  - **Current design with four seeds:** the curious walker has fewer and longer places in 4 of 4 pairs.
+  - 186 wrong (curious) and right (Null); 187 partly; 188 thin; 189, 191 and 192 right; 190 and 193 wrong; 194 partly.
+- **What I expect.** A stated test of the interest-to-distance coupling and of the longer places on seeds 4–7, if Moe wants mixed offers pursued. The yardstick needs a decision, not a tune.
+
 ## 2026-12-09, evening: experiments 14 (mixed-distance offers) and 15 (absolute yardstick) set up and started
 
 - **What changed.**

@@ -437,3 +437,5 @@ Moe, 2026-12-09: set up both, mixed-distance first. Diagnosis (in conversation, 
 **Both**
 
 194. **Against the current design (new seeds 2–3 included):** in e12_l1, the curious-minus-Null gap in share at r_min and in place count has no consistent sign over the four seed pairs. In e14 (places) and e15 (share at r_min) it has the curious sign in at least 3 of 4.
+
+*Scored 2026-12-09, 23:45 (`notes/14_mixed/report.md`): 186 wrong for curious (0.38–0.44, 1 of 4 seeds above 40 %), right for the Null; 187 partly right (more places, not longer ones); 188 right by the letter, too thin to count (2–3 far exits per walk); 189 right; 190 wrong; 191 right; 192 right (through collapse); 193 wrong (curious 99–100 % at r_min: the yardstick's anchor, not tuned); 194 partly right (current-design places have a consistent sign: curious fewer in 4 of 4). Readout fixes before scoring: "near" cut at 30.5 km so the 30.2 km slot counts; brightness on all offers after refetching the tiles the cache cap had evicted.*

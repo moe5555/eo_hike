@@ -1,4 +1,4 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-11-25, 20:10 (G1–G4 recursion and the Landsat 1 upscaler done and reported in `notes/recursion_report.md`, 169–173 scored; G5 ended early by Moe's decision, training stopped at 2,252 and 2,004 kimg with no readouts; the pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-09, 23:50 (experiments 14 and 15 read out, 186–194 scored, `notes/14_mixed/report.md`; before that, 2026-11-25: G1–G4 recursion and the Landsat 1 upscaler done and reported in `notes/recursion_report.md`, 169–173 scored; G5 ended early by Moe's decision, training stopped at 2,252 and 2,004 kimg with no readouts; the pipeline is halted for review).
 
 # Where we are, in thesis terms
 ## RQ1:
@@ -38,10 +38,16 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - Three quarters of edges are scene boundaries within a pass, cut by one product per date.
   - 179, 180 and 183 wrong; 181 and 182 right; 185 (generation 1) open on the PC.
 
-- **Experiments 14 and 15 running** (started 2026-12-09 evening, `scripts/hikes_e14.sh`; predictions 186–194):
-  - e14 hands the distance to the choice: eight offers at 15–2,000 km each step.
-  - e15 measures the drive against the world (held-out novelty) instead of the walker's own past.
-  - Both run on the e12 mission world, 4 seeds per condition, with the current design's seeds 2–3 added as the comparison.
+- **Experiments 14 and 15** (`notes/14_mixed/report.md`; e12 mission world, 1,000 steps, 4 seeds per condition, the current design's seeds 2–3 added):
+  - **Mixed-distance offers (e14) give curiosity a shape the Null does not have** (a lead, 4 of 4):
+    - it takes the two nearest of eight distances (15–2,000 km) on 38–44 % of steps, the Null on 25–26 %;
+    - near offers are more novel than far ones only for the curious walker (+0.50 against −0.44 SD), because it has chosen novel ground and novelty clusters;
+    - its cloud and brightness tastes double.
+    - Post hoc: the more interesting its tile, the nearer its next step (ρ −0.10 to −0.24; Null about 0). This is the radius rule's logic, emerging without the rule.
+  - **Places return only as short bursts** (5–11 steps); the long places of the current design are the radius rule's, in the Null too.
+  - **The absolute yardstick (e15) collapses:** every offer is more novel than the held-out median, so the curious walker never leaves 15 km (99–100 % of steps). A negative result; the anchor, not the threshold, is the cause.
+  - **The current design with four seeds:** no consistent sign in time at r_min; the curious walker has fewer places in 4 of 4 pairs, and longer ones (post hoc).
+  - 186 wrong (curious) and right (Null); 187 partly right; 188 too thin; 189, 191 and 192 right; 190 and 193 wrong; 194 partly right.
 
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
@@ -105,6 +111,10 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **chroma_y added next to row roughness, post hoc (2026-11-21):** the old statistic was blind to what the images show. Predictions stated on row roughness are still scored on it.
 
 # Waiting for Moe
+- **Mixed-distance offers as a premise of the wanderer?** It is the first design where the curious walker's movement differs from the Null's. If yes:
+  - a stated test on seeds 4–7 of the interest-to-distance coupling and of the current design's longer places;
+  - then the clock world.
+- **The absolute yardstick:** drop it, or anchor it elsewhere (e.g. tiles at the walker's own distances)? Not tuned after seeing the walks.
 - **The quirk observer on GAN samples** (prediction 154; findings 4–5 of the GAN report would be tested by it).
 - **A random-sampling control for the Null loop?** The Null's latent walk is not a neutral sample of its GAN (G2 report, finding 4). G3 shows why: its radius follows its drive, and it lingers on stripes. Sampling each GAN at random would separate the walk's effect from the GAN's; a fixed-radius Null would isolate the radius rule.
 - **chroma_y as a standing observer?** It was chosen after seeing the images. It should be stated before the G4 readouts (about Tuesday) if it is to count.
