@@ -15,6 +15,7 @@ The page shows, per step:
 - a timeline of the whole walk (radius, drive, chosen novelty, held-out error, new cell or return) with a zoomed window around
   the cursor; click or drag to seek;
 - a filmstrip of the steps around the cursor;
+- the montage (analysis/e09/montage.py): the image sequence, full screen if wished, each image held for a time set by a chosen value;
 - the per-block readouts of analysis/e09/long_walk.py and the world-view readouts per checkpoint, where those files exist.
 
 Keys: <-/-> step, Shift = 10, PgUp/PgDn = 100, Home/End, Space play, +/- speed, F / Shift+F next / previous bout at r_max,
@@ -135,7 +136,9 @@ def build(run: str, out: Path, px: int, quality: int) -> Path:
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    page.write_text(PAGE.replace("__TITLE__", f"{run}: the walk").replace("__DATA__", blob), encoding="utf-8")
+    from montage import inject  # analysis/e09/montage.py: the montage card
+
+    page.write_text(inject(PAGE.replace("__TITLE__", f"{run}: the walk").replace("__DATA__", blob)), encoding="utf-8")
     size = sum(f.stat().st_size for f in (out / "tiles").glob("*.jpg")) / 1e6
     print(f"[viewer] {page}  (page {page.stat().st_size / 1e6:.1f} MB, {len(ids):,} tiles {size:.0f} MB, {n_new} written now, {len(s):,} steps)")
     return page

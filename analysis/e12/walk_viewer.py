@@ -131,6 +131,7 @@ SCRIPT = r"""
 <script>
 (function(){
 const E = __EYE__;
+window.EYE = E;  // for the montage card (analysis/e09/montage.py), which reads its values at page load
 if (E.tile) { S.tile = E.tile; const sm = document.getElementById('summary'); sm.textContent = sm.textContent.replace(/[\d,]+ tiles/, `${new Set(E.tile).size.toLocaleString('en')} images (cell and acquisition)`); }
 if (E.only_tiles) { draw(); return; }
 const ECOL = {glance:'#2a78d6', grid:'#eb6834', prog:'#1baf7a'};
