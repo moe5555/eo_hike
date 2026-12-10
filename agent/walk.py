@@ -688,6 +688,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         err_before = err_after = np.nan
         if two:
             xj = x[j : j + 1]
+            pre_space = te.space_probe()  # log_space only (None otherwise): the memory space before this step's training
             tr = te.train(step, xj, sc["n_crop"][j], gen, gen_replay)
             err_before, err_after = tr["err_before"], tr["err_after"]
             rec.update(err_glance_before=tr["err_glance_before"], err_glance_after=tr["err_glance_after"], **te.log_choice(j, sc))
@@ -703,6 +704,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
                     with open(pin, "a") as fh:
                         fh.write(T.store.cache_path(cur_key) + "\n")
             te.remember(key_of(t), xj)
+            te.space_record(step, pre_space)
             visits[t] = visits.get(t, 0) + 1
         elif not random_policy:
             xs = x[j]  # the K patches the agent just looked at

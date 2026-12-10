@@ -125,6 +125,14 @@ class TwoEye:
         self.crop_quirk_fn = None
         self.crop_quirk_cols: tuple[str, ...] = ()
         self.n_parts = 0  # log chunks flushed to <run>/parts/ (checkpoints, so a walk can resume)
+        # log_space: N (2026-12-10, for the viewer's latent-space card, analysis/e12/space.py): the glance eye's memory space around every
+        # training step. Before training and after remembering, every remembered glance is encoded (and decoded) with the current glance
+        # network: how far each memory moved in the 64-d space (unit-normalised, as novelty sees it) and how its reconstruction error
+        # changed, because of this one step; and every N steps a snapshot of all memories. No grad, no random numbers, no state touched:
+        # the walk is the same with or without it. Kept in memory until the end (not flushed): for walks of a few thousand steps.
+        self.space_every = int(cfg.get("log_space", 0) or 0)
+        self.space_x: list[torch.Tensor] = []
+        self.space: dict[str, list] = {"step": [], "disp": [], "derr": [], "z": [], "err": [], "snap_step": [], "snap": []}
 
     # -- encoding ------------------------------------------------------------------------------------------------------------
     @torch.no_grad()
@@ -275,6 +283,38 @@ class TwoEye:
         cat = lambda m, z: z if m is None else torch.cat([m, z])  # noqa: E731
         self.mem_crop, self.mem_glance, self.mem_v1 = cat(self.mem_crop, zg), cat(self.mem_glance, zl), cat(self.mem_v1, zg.mean(1))
         self.tiles.append(int(t))
+        if self.space_every:
+            self.space_x.append(glances(img)[0])
+
+    @torch.no_grad()
+    def space_probe(self) -> tuple[torch.Tensor, torch.Tensor] | None:
+        """log_space: every remembered glance through the current glance network: (unit latents [M, D], reconstruction MSE [M])."""
+        if not self.space_every or not self.space_x:
+            return None
+        zs, es = [], []
+        for i in range(0, len(self.space_x), 1024):
+            x = torch.stack(self.space_x[i : i + 1024])
+            z = self.glance.encode(x)
+            zs.append(self._u(z))
+            es.append(((self.glance.decode(z) - x) ** 2).mean((1, 2, 3)))
+        return torch.cat(zs), torch.cat(es)
+
+    @torch.no_grad()
+    def space_record(self, step: int, pre: tuple[torch.Tensor, torch.Tensor] | None) -> None:
+        """log_space: after remember(); pre = space_probe() before train(). Per memory: displacement and error change by this step."""
+        if not self.space_every:
+            return
+        z, e = self.space_probe()
+        f16 = lambda a: a.float().cpu().numpy().astype(np.float16)  # noqa: E731
+        m = 0 if pre is None else len(pre[0])
+        self.space["step"].append(step)
+        self.space["disp"].append(f16((z[:m] - pre[0]).norm(dim=1)) if m else np.zeros(0, np.float16))
+        self.space["derr"].append(f16(e[:m] - pre[1]) if m else np.zeros(0, np.float16))
+        self.space["z"].append(f16(z[-1]))
+        self.space["err"].append(float(e[-1]))
+        if (step + 1) % self.space_every == 0:
+            self.space["snap_step"].append(step)
+            self.space["snap"].append(f16(z))
 
     @torch.no_grad()
     def reembed(self, get) -> None:
@@ -328,5 +368,11 @@ class TwoEye:
         np.save(out / "glance_err.npy", np.stack(self.glance_err))
         np.save(out / "crop_latents.npy", np.stack(self.crop_lat))
         np.save(out / "glance_latents.npy", np.stack(self.glance_lat))
+        if self.space_every and self.space["step"]:
+            sp = self.space
+            np.savez(out / "space.npz", step=np.array(sp["step"]), z=np.stack(sp["z"]), err=np.array(sp["err"], np.float32),
+                     disp=np.concatenate(sp["disp"]), derr=np.concatenate(sp["derr"]), n_before=np.array([len(d) for d in sp["disp"]]),
+                     snap_step=np.array(sp["snap_step"]), snap=np.concatenate(sp["snap"]) if sp["snap"] else np.zeros((0, 1), np.float16),
+                     snap_n=np.array([len(s) for s in sp["snap"]]), every=self.space_every, unit=self.unit)
         np.savez(out / "memories.npz", crop=self.mem_crop.cpu().numpy().astype(np.float16), glance=self.mem_glance.cpu().numpy().astype(np.float16),
                  tile_idx=np.array(self.tiles))

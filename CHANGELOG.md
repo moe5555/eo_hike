@@ -2,6 +2,22 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-10: the walker's memory space in the viewer (`log_space`), and one walk re-run with it
+
+- **What changed.**
+  - `log_space: N` (`agent/eyes.py`, `agent/walk.py`). Around every training step, all remembered glances go through the glance network, before training and after the new tile is remembered. The log records how far this one step moved each memory in the 64-d space (unit-normalised, as novelty measures distance) and how its reconstruction error changed. Every N steps it also takes a snapshot of all memories. It uses no gradients, draws no random numbers and changes no state.
+  - `e14_l1_two_top4_mixed_space_s0` re-runs e14 curious seed 0 with `log_space: 25`. It is identical to the original walk: the same 1,000 tiles and the same novelty at every step.
+  - `analysis/e12/space.py` adds a viewer card: the glance memory in 3D (drag to turn, scroll to zoom).
+    - Two layouts: t-SNE per snapshot, each started from the previous layout (default), and PCA aligned to the final space.
+    - Colour by step, by this step's footprint (how far it moved each memory), by its effect on each memory's error, or by novelty.
+    - A full view in which each new image appears, flies to its place, and the space answers.
+- **Why this approach.** Moe asked to see the embedding space and where an update acts. A training step changes weights, which have no place in the latent space. What the latent space can show is the step's footprint: how far it moved each memory and how it changed each memory's error.
+- **What came out (post hoc, one walk).**
+  - The glance space is close to two-dimensional at step 50 (99 % of variance in 2 components). By step 1,000 it takes 19 dimensions to hold 90 %.
+  - Three PCA components keep 40 % of the variance but only 18 % of each memory's 10 nearest neighbours. t-SNE keeps 41 % (chance 1 %).
+  - The footprint of one step is nearly global. The 10 memories nearest the new tile move 1.14 × as far as the median memory (ρ −0.14 between distance and displacement).
+- **What I expect.** Nothing to score: a viewing tool, not an experiment.
+
 ## 2026-12-10: experiment 16 set up (mixed-distance offers on the clock world, with the time offer); smoke walk only
 
 - **What changed.**

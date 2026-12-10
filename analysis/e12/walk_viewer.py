@@ -235,6 +235,11 @@ def main() -> None:
     assert html.rstrip().endswith("</html>") and "</body>" in html
     html = html[: html.rindex("</body>")] + add + html[html.rindex("</body>") + len("</body>") :]
     html = html.replace(f"<title>{rd.name}: the walk</title>", f"<title>{rd.name}: the two-eye walk</title>")
+    from space import inject as inject_space, space_data  # analysis/e12/space.py: the memory-space card, for walks logged with log_space
+
+    SP = space_data(rd)
+    if SP is not None:
+        html = inject_space(html, SP)
     page.write_text(html, encoding="utf-8")
     print(f"[viewer] {page}  (+ two-eye card, {page.stat().st_size / 1e6:.1f} MB)")
 
