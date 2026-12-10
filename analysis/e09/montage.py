@@ -24,16 +24,23 @@ MONTAGE = r"""
   #mcv { width:100%; height:100%; display:block; }
   #mcap { position:absolute; left:8px; bottom:6px; right:8px; color:#fff; font:12px/1.35 system-ui; text-shadow:0 1px 3px #000, 0 0 2px #000; pointer-events:none; font-variant-numeric:tabular-nums; }
   #mtrace { display:none; }
+  #mscrub { display:flex; align-items:center; gap:8px; width:378px; margin-top:6px; font-variant-numeric:tabular-nums; }
+  #mscrub input[type=range] { flex:1; min-width:0; accent-color:#eb6834; }
+  #mscrub button { padding:1px 8px; }
+  #mtime { color:var(--muted); font-size:12px; white-space:nowrap; }
   #mfs.fs { background:#000; }
   #mfs.fs #mside { display:none; }
   #mfs.fs #mview { position:fixed; inset:0; width:100vw; height:100vh; border-radius:0; background:#000; }
   #mfs.fs #mbar { position:fixed; top:0; left:0; right:0; z-index:3; background:rgba(18,18,18,.82); color:#eee; padding:8px 14px; margin:0; transition:opacity .35s; }
   #mfs.fs #mbar label { color:#bbb; }
-  #mfs.fs #mbar.idle { opacity:0; pointer-events:none; }
-  #mfs.fs #mcap { left:18px; bottom:52px; font-size:15px; }
+  #mfs.fs.idle #mbar, #mfs.fs.idle #mscrub { opacity:0; pointer-events:none; }
+  #mfs.fs #mscrub { position:fixed; left:0; right:0; bottom:40px; width:auto; margin:0; z-index:3; padding:6px 14px; background:rgba(18,18,18,.72); transition:opacity .35s; }
+  #mfs.fs #mtime { color:#ddd; font-size:13px; }
+  #mfs.fs.notrace #mscrub { bottom:0; }
+  #mfs.fs #mcap { left:18px; bottom:92px; font-size:15px; }
   #mfs.fs #mtrace { display:block; position:fixed; left:0; right:0; bottom:0; height:40px; width:100vw; z-index:2; opacity:.85; }
   #mfs.fs.notrace #mtrace { display:none; }
-  #mfs.fs.notrace #mcap { bottom:14px; }
+  #mfs.fs.notrace #mcap { bottom:54px; }
   #mfs.nocap #mcap { display:none; }
   #mfs.fs, #mfs.fs * { cursor:default; }
   #mfs.fs.hidecursor, #mfs.fs.hidecursor * { cursor:none; }
@@ -66,11 +73,14 @@ film.insertAdjacentHTML('afterend', `
       <button id="mcsv" title="the timing as CSV: step, tile, value, hold, start">timing CSV</button>
     </div>
     <div id="mrow">
-      <div id="mview"><canvas id="mcv"></canvas><div id="mcap"></div></div>
+      <div id="mleft">
+        <div id="mview"><canvas id="mcv"></canvas><div id="mcap"></div></div>
+        <div id="mscrub"><button id="mplay2" title="play / pause (Space in full screen)">▶</button><input type="range" id="mseek" min="0" max="10000" step="1" value="0" title="drag to move through the montage; scroll on the image to step"><span id="mtime"></span></div>
+      </div>
       <div id="mside">
         <canvas id="mprev"></canvas>
         <div id="mstats" class="help" style="margin-top:6px"></div>
-        <div class="help" style="margin-top:6px">Each image is held for base × factor, rescaled to the length. The log clock is the Task 7 films' (the first steps slow, then faster and faster); the factor comes from the chosen value. Pausing moves the viewer above to that step. Keys while playing full screen: Space pause · ←/→ step (Shift ×10) · [ / ] value · ↑/↓ strength · C caption · T trace · Esc leave.</div>
+        <div class="help" style="margin-top:6px">Each image is held for base × factor, rescaled to the length. The log clock is the Task 7 films' (the first steps slow, then faster and faster); the factor comes from the chosen value. Pausing moves the viewer above to that step. Drag the bar under the image to move through it like a video; scroll on the image to step. Keys in full screen: Space pause · ←/→ step (Shift ×10) · J/L −/+ 10 s · Home/End · [ / ] value · ↑/↓ strength · C caption · T trace · Esc leave.</div>
       </div>
     </div>
     <canvas id="mtrace"></canvas>
@@ -261,39 +271,78 @@ function caption(k) {
 }
 
 // ---- playback
-let mplay = false, t0 = 0, tm0 = 0;
+let mplay = false, t0 = 0, tm0 = 0, curT = 0, seeking = false;
+const clk = s => { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+function showTime() {
+  const tot = ST[n] || 1;
+  if (!seeking) $('mseek').value = Math.round(10000 * curT / tot);
+  $('mtime').textContent = `${clk(curT)} / ${clk(Math.round(tot))} · step ${(A + pos).toLocaleString('en')}`;
+}
+function stepAt(t) { let a = 0, b = n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (ST[m] <= t) a = m; else b = m - 1; } return a; }
 function preload(k) { const t = ST[k], lim = t + 4; for (let j = k + 1, c = 0; j < n && ST[j] < lim && c < 160; j++, c++) img(A + j); }
 function frame(now) {
   if (!mplay) return;
   const tm = tm0 + (now - t0) / 1000;
   let k = pos; while (k < n - 1 && ST[k + 1] <= tm) k++;
-  if (tm >= ST[n]) { if ($('mloop').checked) { pos = 0; t0 = now; tm0 = 0; requestAnimationFrame(frame); return; } pos = n - 1; stop(); return; }
+  if (tm >= ST[n]) { if ($('mloop').checked) { pos = 0; curT = 0; t0 = now; tm0 = 0; requestAnimationFrame(frame); return; } pos = n - 1; curT = ST[n]; stop(); return; }
+  curT = tm;
   if (k !== pos || shown !== pos) { pos = k; paint(pos); preload(pos); }
-  drawTrace();
+  drawTrace(); showTime();
   requestAnimationFrame(frame);
 }
-function start() { if (pos >= n - 1) pos = 0; mplay = true; t0 = performance.now(); tm0 = ST[pos]; $('mplay').textContent = '❚❚ pause'; preload(pos); requestAnimationFrame(frame); }
-function stop() { mplay = false; $('mplay').textContent = '▶ play'; drawPrev(); drawTrace(); paint(pos); if (typeof go === 'function') go(A + pos); }
-$('mplay').onclick = () => mplay ? stop() : start();
-function restartAt(k) { const was = mplay; if (was) mplay = false; pos = Math.max(0, Math.min(n - 1, k)); paint(pos); drawPrev(); drawTrace(); if (was) start(); }
+function playLabels() { $('mplay').textContent = mplay ? '❚❚ pause' : '▶ play'; $('mplay2').textContent = mplay ? '❚❚' : '▶'; }
+function start() {
+  if (pos >= n - 1 && curT >= ST[n] - 1e-9) { pos = 0; curT = 0; }
+  if (!(curT >= ST[pos] && curT < ST[pos + 1])) curT = ST[pos];
+  mplay = true; t0 = performance.now(); tm0 = curT; playLabels(); preload(pos); requestAnimationFrame(frame);
+}
+function stop(sync = true) { mplay = false; playLabels(); drawPrev(); drawTrace(); paint(pos); showTime(); if (sync && typeof go === 'function') go(A + pos); }
+$('mplay').onclick = $('mplay2').onclick = () => mplay ? stop() : start();
+function seekT(t, quiet) { // move the montage to time t (s); keeps playing if it was
+  t = Math.max(0, Math.min(ST[n] - 1e-6, t)); curT = t; pos = stepAt(t);
+  if (mplay) { t0 = performance.now(); tm0 = t; }
+  paint(pos); preload(pos); drawTrace(); showTime(); if (!quiet) drawPrev();
+}
+function restartAt(k) { k = Math.max(0, Math.min(n - 1, k)); seekT(ST[k]); }
+// the seek bar: dragging pauses, releasing resumes if it was playing
+let wasPlaying = false;
+const seek = $('mseek');
+seek.addEventListener('pointerdown', () => { seeking = true; wasPlaying = mplay; if (mplay) { mplay = false; playLabels(); } });
+seek.addEventListener('input', () => { seekT(seek.value / 10000 * ST[n], true); });
+seek.addEventListener('change', () => { seeking = false; seekT(seek.value / 10000 * ST[n]); if (wasPlaying) start(); else if (typeof go === 'function') go(A + pos); wasPlaying = false; seek.blur(); });
+// scroll on the image: one step per notch (Shift: 10), paused
+let wheelAcc = 0;
+$('mview').addEventListener('wheel', e => {
+  e.preventDefault(); wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  const unit = e.deltaMode === 1 ? 1 : 40, k = Math.trunc(wheelAcc / unit); if (!k) return; wheelAcc -= k * unit;
+  if (mplay) stop(false); restartAt(pos + k * (e.shiftKey ? 10 : 1));
+}, { passive: false });
+// the trace in full screen: click or drag to seek
+let traceDrag = false;
+const traceSeek = e => { const r = $('mtrace').getBoundingClientRect(); restartAt(Math.round((e.clientX - r.left - 10) / (r.width - 20) * (n - 1))); };
+$('mtrace').addEventListener('pointerdown', e => { traceDrag = true; $('mtrace').setPointerCapture(e.pointerId); traceSeek(e); });
+$('mtrace').addEventListener('pointermove', e => { if (traceDrag) traceSeek(e); });
+$('mtrace').addEventListener('pointerup', () => { traceDrag = false; });
 
 // ---- full screen
 const fs = $('mfs');
 function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
 $('mfull').onclick = () => { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (fs.requestFullscreen || fs.webkitRequestFullscreen).call(fs); };
-function onFs() { const on = fsEl() === fs; fs.classList.toggle('fs', on); $('mfull').textContent = on ? '✕ leave full screen' : '⛶ full screen'; setTimeout(() => { sizeStage(); paint(pos); drawTrace(); }, 60); if (!on) $('mbar').classList.remove('idle'); }
+function onFs() { const on = fsEl() === fs; fs.classList.toggle('fs', on); $('mfull').textContent = on ? '✕ leave full screen' : '⛶ full screen'; setTimeout(() => { sizeStage(); paint(pos); drawTrace(); }, 60); if (!on) fs.classList.remove('idle'); }
 document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
 let idleT = null;
-fs.addEventListener('mousemove', () => { $('mbar').classList.remove('idle'); fs.classList.remove('hidecursor'); clearTimeout(idleT);
-  idleT = setTimeout(() => { if (fs.classList.contains('fs') && mplay && !$('mbar').matches(':hover')) { $('mbar').classList.add('idle'); fs.classList.add('hidecursor'); } }, 2200); });
+fs.addEventListener('mousemove', () => { fs.classList.remove('idle', 'hidecursor'); clearTimeout(idleT);
+  idleT = setTimeout(() => { if (fs.classList.contains('fs') && mplay && !$('mbar').matches(':hover') && !$('mscrub').matches(':hover')) fs.classList.add('idle', 'hidecursor'); }, 2200); });
 const setCls = () => { fs.classList.toggle('nocap', !$('mcapon').checked); fs.classList.toggle('notrace', !$('mtron').checked); };
 
 // ---- keys (only while full screen; otherwise the viewer's own keys apply)
 window.addEventListener('keydown', e => {
   if (!fs.classList.contains('fs')) return;
-  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
   const k = e.key, m = e.shiftKey ? 10 : 1;
   if (k === ' ') { mplay ? stop() : start(); }
+  else if (k === 'j' || k === 'J') seekT(curT - 10); else if (k === 'l' || k === 'L') seekT(curT + 10);
+  else if (k === 'Home') restartAt(0); else if (k === 'End') restartAt(n - 1);
   else if (k === 'ArrowRight') restartAt(pos + m); else if (k === 'ArrowLeft') restartAt(pos - m);
   else if (k === ']' || k === '[') { const s = $('mser'); s.value = (+s.value + (k === ']' ? 1 : SER.length - 1)) % SER.length; recompute(); }
   else if (k === 'ArrowUp' || k === 'ArrowDown') { $('mL').value = Math.max(1, Math.min(64, (+$('mL').value || 1) * (k === 'ArrowUp' ? 1.5 : 1 / 1.5))).toFixed(1); recompute(); }
@@ -304,7 +353,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 // ---- wiring
-function recompute() { const was = mplay, i = A + pos; if (was) mplay = false; compute(); pos = Math.max(0, Math.min(n - 1, i - A)); paint(pos); drawPrev(); if (was) start(); }
+function recompute() { const was = mplay, i = A + pos; if (was) mplay = false; compute(); pos = Math.max(0, Math.min(n - 1, i - A)); curT = ST[pos]; paint(pos); drawPrev(); showTime(); if (was) start(); }
 ['mser', 'mdir', 'mmode', 'mL', 'msm', 'mapw', 'mclock', 'mf50', 'mtot', 'mfrom', 'mto'].forEach(id => $(id).addEventListener('change', recompute));
 ['mpix'].forEach(id => $(id).addEventListener('change', () => { save(); shown = -1; paint(pos); }));
 ['mcapon', 'mtron', 'mloop'].forEach(id => $(id).addEventListener('change', () => { save(); setCls(); paint(pos); drawTrace(); }));
@@ -318,7 +367,7 @@ $('mcsv').onclick = () => {
   a.download = `${D.run.replace(/[\/]/g, '_')}_montage_${s.key}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 window.addEventListener('resize', () => { sizeStage(); paint(pos); drawPrev(); drawTrace(); });
-setCls(); compute(); sizeStage(); paint(0);
+setCls(); compute(); sizeStage(); paint(0); showTime();
 });
 </script>
 """
