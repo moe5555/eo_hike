@@ -218,7 +218,7 @@ PAGE = r"""<!DOCTYPE html>
     <div class="card">
       <h2><span>The compass: this step's offers</span></h2>
       <canvas id="rose"></canvas>
-      <div class="help">The eight offers around the last position, at the radius the drive set. Area ∝ choice probability; colour = novelty of the offer (light = familiar, dark = new); ringed = chosen. Distances to scale.</div>
+      <div class="help">The eight offers around the last position, at the radius the drive set. Area ∝ choice probability; colour = novelty of the offer (light = familiar, dark = new); ringed = chosen. Distances to scale; when one step's offers lie at very different distances (experiment 14), the scale is logarithmic, with a ring at each offer's distance.</div>
     </div>
     <div class="card">
       <h2><span>The whole walk</span><span class="muted" style="text-transform:none;letter-spacing:0">upper: all steps · lower: ±250 steps around the cursor</span></h2>
@@ -350,22 +350,31 @@ function drawRose() {
     const az = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl));
     return [R * c * Math.sin(az), R * c * Math.cos(az)];
   };
-  const r = S.r[cur], scale = (Math.min(w, h) / 2 - 26) / (r * 1.3);
-  const cx = w / 2, cy = h / 2, P = ([x, y]) => [cx + x * scale, cy - y * scale];
+  const r = S.r[cur], cx = w / 2, cy = h / 2, Rpx = Math.min(w, h) / 2 - 26;
+  // offers at very different distances (experiment 14, radius_mode mixed): a log-radial scale, rings at the offers' distances
+  const dk = [];
+  for (let k = a; k < b; k++) { const [x, y] = proj(O.lat[k], O.lon[k]); dk.push(Math.hypot(x, y)); }
+  const dmin = Math.min(...dk), dmax = Math.max(...dk), logR = dk.length > 1 && dmax / Math.max(dmin, 1e-6) > 4;
+  const lo = Math.max(dmin, 1) * 0.6, hi = dmax * 1.15, R0 = 14;
+  const rmap = d => logR ? (d <= lo ? R0 * d / lo : R0 + (Rpx - R0) * Math.log(d / lo) / Math.log(hi / lo)) : d * Rpx / (r * 1.3);
+  const P = ([x, y]) => { const d = Math.hypot(x, y), s = d > 0 ? rmap(d) / d : 0; return [cx + x * s, cy - y * s]; };
   // earlier steps within view
   g.fillStyle = 'rgba(110,108,100,.28)';
+  const reach = logR ? hi : r * 1.3;
   for (let i = Math.max(0, cur - 3000); i < cur; i++) {
-    if (Math.abs(S.lat[i] - la0) > r / 80 + 1) continue;
+    if (Math.abs(S.lat[i] - la0) > reach / 80 + 1) continue;
     const q = P(proj(S.lat[i], S.lon[i]));
     if (q[0] < 0 || q[0] > w || q[1] < 0 || q[1] > h) continue;
     g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
   }
-  // ring at r, cross
+  // rings: at r (one radius), or at each offer's distance (log scale)
   g.strokeStyle = COL.line; g.lineWidth = 1; g.setLineDash([3, 3]);
-  g.beginPath(); g.arc(cx, cy, r * scale, 0, 7); g.stroke(); g.setLineDash([]);
+  const rings = logR ? [...new Set(dk.map(d => Math.round(d)))].sort((u, v) => u - v) : [r];
+  for (const d of rings) { g.beginPath(); g.arc(cx, cy, rmap(d), 0, 7); g.stroke(); }
+  g.setLineDash([]);
   g.fillStyle = COL.muted; g.font = '11px system-ui'; g.textAlign = 'left';
-  g.fillText('dashed ring: r = ' + km(r) + (cur === 0 ? '' : ' · moved ' + km(S.dist[cur])), 4, 12);
-  g.textAlign = 'center'; g.fillText('N', cx, cy - r * scale - 6);
+  g.fillText((logR ? 'log scale · rings at the offers\' distances · taken ' + km(r) : 'dashed ring: r = ' + km(r)) + (cur === 0 ? '' : ' · moved ' + km(S.dist[cur])), 4, 12);
+  g.textAlign = 'center'; g.fillText('N', cx, cy - (logR ? Rpx : rmap(r)) - 6);
   // offers
   for (let k = a; k < b; k++) {
     const q = P(proj(O.lat[k], O.lon[k])), rr = 4 + 22 * Math.sqrt(O.p[k] || 0);
@@ -374,7 +383,7 @@ function drawRose() {
     g.strokeStyle = '#fcfcfb'; g.lineWidth = 2; g.stroke();
     if (O.chosen[k]) { g.beginPath(); g.arc(q[0], q[1], rr + 4, 0, 7); g.strokeStyle = COL.ink; g.lineWidth = 2; g.stroke(); }
     g.fillStyle = COL.muted; g.textAlign = 'center';
-    g.fillText(Math.round(100 * O.p[k]) + '%', q[0], q[1] + rr + (O.chosen[k] ? 16 : 12));
+    g.fillText(Math.round(100 * O.p[k]) + '%' + (logR ? ' · ' + km(dk[k - a]) : ''), q[0], q[1] + rr + (O.chosen[k] ? 16 : 12));
   }
   g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fillStyle = COL.ink; g.fill();
   roseCv._hit = { a, b, P, proj };
