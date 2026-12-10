@@ -2,6 +2,16 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-10: experiment 16 set up (mixed-distance offers on the clock world, with the time offer); smoke walk only
+
+- **What changed.**
+  - `configs/16_mixed_clock/curious.yaml` and `null.yaml`: the generation-1 configs with only `radius_mode: mixed` changed. The clock, the thinned time offer (q = 0.10), lingering, the end rule and the start list are unchanged. No code change was needed: the mixed offers and the clock branch of `agent/walk.py` combine.
+  - A smoke walk (`runs/landsat1/smoke16/curious/w002`, 150 steps, start cell 2): the time offer came through on 15 steps and was taken 5 times. A wait is logged with `jump_type` time and `r_km` NaN (0 km). All eight distances were taken after the warm-up.
+  - Far targets on sea or on cells with no acquisition are dropped, so only 40 of 99 steps after warm-up had all eight distances.
+  - The viewer's montage got a seek bar.
+- **Why this approach.** Experiments 14 and 15 ran on the e12 mission world, which has no clock and no time offer. Mixed offers were the first design to separate the curious walker from the Null (`notes/14_mixed/report.md`). Moe asked for the time offer back, which means the clock world of generation 1.
+- **What I expect.** Nothing run yet. Predictions come before the walks, once Moe has set the scale (seeds, Mac or PC).
+
 ## 2026-12-09, late evening: experiments 14 and 15 read out (186–194 scored)
 
 - **What changed.**
