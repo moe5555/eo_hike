@@ -921,8 +921,9 @@ def main() -> None:
     if a.linger_from is not None:
         cfg["linger_from"] = a.linger_from
     if a.walk is not None:
-        sl = pd.read_csv(ROOT / cfg["start_list"])
-        cfg["start_idx"] = int(sl.idx.iloc[a.walk])
+        if not cfg.get("start_fixed"):  # start_fixed (Moe 2026-12-10): every walk starts on the config's start_idx; --walk sets only the seed
+            sl = pd.read_csv(ROOT / cfg["start_list"])
+            cfg["start_idx"] = int(sl.idx.iloc[a.walk])
         cfg["seed"] = a.walk if a.seed is None else a.seed
         cfg["walk_id"] = f"{cfg['condition']}_w{a.walk:03d}"
         run(cfg, cfg["walk_id"], runs_of(cfg) / a.phase / cfg["condition"] / f"w{a.walk:03d}", resume=a.resume, stop_after=a.stop_after)
