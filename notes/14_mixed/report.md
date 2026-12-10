@@ -126,8 +126,13 @@ The yardstick is the median raw novelty of 200 held-out tiles from the whole wor
    - The same eyes and the same world give both walkers their offers. The difference is where each stands: the curious walker has chosen novel tiles, and novelty is clustered on the ground.
    - The gradient does not weaken over the 1,000 steps. Near-minus-far novelty by quarter of the walk is +0.57 to +1.21, with no downward trend.
    - So the walker does not tire of its surroundings within this horizon.
+   - **Terrain or scene? (post hoc, 2026-12-10).** About 80 % of near offers come from the same acquisition scene as the tile the walker stands on: same date, same stripes, same light. Split by scene (curious, seeds 0–3), near offers have:
+     - +0.45 to +0.56 SD from the same scene;
+     - +0.15 to +0.24 from another scene;
+     - against −0.30 to −0.41 for far offers.
+     So about two thirds of the near-over-far gap survives a change of scene, which points to the ground. The remaining third comes with the scene: the instrument's conditions of the moment. The Null shows no gap in any split.
    - **Emerged:** the gradient.
-   - *RQ2, chapter 8 (how much attention follows the terrain); RQ1, chapter 5 (what the world offers at each step).*
+   - *RQ2, chapter 8 (how much attention follows the terrain, how much the artefacts of the instrument); RQ1, chapter 5 (what the world offers at each step).*
 3. **The radius rule's logic reappears without the rule (post hoc).**
    - Under mixed offers the drive is logged but steers nothing. Still, the more interesting the curious walker's current tile, the nearer it steps next: ρ −0.10 to −0.24, four of four seeds. The Null shows −0.01 to +0.05.
    - Under the current design that coupling is set by hand, and it appears in the Null as strongly as in the curious walker (−0.19 to −0.34).
