@@ -2,6 +2,15 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-11: experiment 17, the world task: Gemma is asked to cover the planet, and shown a map
+
+- **What changed.**
+  - `agent/llm_walk.py`, `llm_task: world` (`TASK_WORLD`). The task text states the aim: a collection covering the whole planet, each step somewhere new, low novelty meaning go somewhere very different. The area is a fixed circle (`area_radius_km: 300`, the random picker uses it too), so the LLM names only a centre and the place's name. It sees two images: a map of the archive (grey where Landsat 1 has cells, red circles for its areas, the newest yellow), saved as `<run>/seen/map_XX.jpg`, and the sheet of the last 9 kept images.
+  - `configs/17_llm/e17_world.yaml`: Gemma 3 4B as `e17_vlm`, plus the above. The queue runs with `scripts/e17_run.sh e17_world`, the artist-curator first.
+  - The `e17_vlm` curator walks (seeds 0 and 1, complete) stay as records. Gemma named 15 km, the first number in the prompt, at every step: 7–8 offers instead of 1,000. As a by-product they show the walker following the first scene's edge and watching one cell through the seasons (August–December 1972).
+- **Why this approach.** Moe, 2026-12-11: Gemma should want new locations and images that cover the planet. A fixed radius removes the number it anchored on; the map shows what is unexplored, which text alone did not. In a 10-step test with 100 offers it went Ruhr, Iceland, Kamchatka, Amazon, Patagonia, Tibet, Sahara, Namibia, Atacama, Atacama. Set by hand: the aim, the radius, the map, the place name.
+- **What I expect.** Predictions 207–210: wide coverage, a canon of famous landscapes, captions that read the place rather than the image, and the eye's taste unchanged. A walk will take about an hour: fetching 1,000 cells in a new area each step is the bottleneck.
+
 ## 2026-12-11: experiment 17, seeing: Gemma 3 4B replaces Mistral and sees the images the wanderer kept
 
 - **What changed.**

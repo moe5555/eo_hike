@@ -1,0 +1,47 @@
+# Experiment 17, seeing the world (e17_world; Moe 2026-12-11: Gemma should want to cover the planet): the aim stated in the task, a fixed 300 km area, a map of the archive with the areas chosen. Otherwise as e17_vlm. Otherwise as e17_llm (notes/brief_landsat_llm.md, notes/17_llm/): an LLM names each step's area; the wanderer takes the most interesting of up to
+# n_offers images from it (argmax). Moe 2026-12-11: coords + novelty to the LLM, argmax with live eyes, controls random + neutral,
+# the e12 mission world, 50 steps, 2 seeds. Run: python -m agent.llm_walk configs/17_llm/e17_llm.yaml --persona <p> --seed <s>
+seed: 0
+steps: 50
+n_offers: 1000
+start_lat: 43.0679          # cell 479U_839L, the archive's first scene (as every walk since e16)
+start_lon: -103.0225
+radius_min_km: 15           # the radius the LLM may name is clamped to [15, 2000] km, the compass walker's r_min and r_max
+radius_max_km: 2000
+# the LLM (Ollama, local)
+llm_model: gemma3:4b        # Gemma 3 4B, multimodal (Ollama, local; Moe 2026-12-11: "use a lightweight multimodal Gemma, get rid of Mistral, let the model see")
+llm_temperature: 0.7        # a premise of the area choice
+llm_url: http://localhost:11434/api/generate
+max_retries: 5              # unreadable replies or areas without images before a random area is used (logged as fallback)
+history_len: 15             # past areas shown to the LLM
+# the store
+fetch_workers: 48           # 12.6 cells/s measured on the Mac (2026-12-11); 128 was slower
+fetch_timeout: 600
+mem_tiles: 3000
+cache_cap_gb: 25            # LRU (data/cache_cap.py), enforced after every step; 1,000 offers a step would otherwise fill the disk
+# the eyes: the e14 walker's, unchanged (configs/14_mixed/e14_l1_two_top4_mixed.yaml)
+eye: two_eye
+novelty_topk: 4
+w_glance: 1.0
+w_grid: 1.0
+w_n: 1.0
+w_g: 1.0
+w_e: 0.0
+lr: 1.0e-3
+buffer_size: 2048
+k_nn: 10
+probe_steps: 3
+update_steps: 4
+replay_batch: 48
+jitter_px: 4
+glance_replay_batch: 15
+ema_alpha: 0.02
+ema_alpha_long: 0.002
+normalise_latents: true
+ae_width: 1.0
+# memory on the Mac (2026-12-11: scoring 1,000 offers at once took 12 GB, and with Mistral resident the Mac swapped)
+score_chunk: 125            # offers scored per chunk; the running norms see all offers at once, as before (agent/llm_walk.score_chunked)
+llm_keep_alive: 0           # Ollama unloads Mistral after each reply
+llm_images: 9               # the LLM sees the last 9 images kept (a 3 x 3 sheet, newest outlined; the start image at step 1), saved in <run>/seen/
+llm_task: world             # agent/llm_walk.TASK_WORLD: the aim (a collection that covers the planet), a map of the archive, the LLM names a place
+area_radius_km: 300         # fixed: the LLM names only the centre (Gemma named 15 km, the first number it was given, at every step of e17_vlm)

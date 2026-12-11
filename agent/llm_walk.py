@@ -67,6 +67,28 @@ The wanderer is now at {pos}. This is step {step} of {steps}.
 
 Reply only with JSON: {reply_format}"""
 
+# llm_task: world (Moe 2026-12-11: "I would like Gemma to want to select new locations ... interesting images that cover the planet"):
+# the aim is stated, the radius is fixed (no number to anchor on), the LLM names a place, and it sees a map of the archive with its areas
+TASK_WORLD = """You are steering a wanderer through the archive of Landsat 1, the first civilian Earth-observation satellite (July 1972 to January 1978).
+The wanderer is an algorithm with two small neural networks for eyes. Each step you send it to an area anywhere on Earth: a circle of {radius:g} km
+around a centre you choose. It is shown up to {n} images of 10 km cells from that area and keeps the one most novel to it; it learns from what it keeps.
+
+Your aim: together you are building a collection of images that covers the whole planet. Look for places and kinds of images you have not yet
+collected: other continents, other climates, other kinds of surface. Each step should go somewhere new, usually far from every area you have
+chosen before. Going back close to an earlier area wastes a step.
+
+The first attached image is a map of the archive: grey dots are where Landsat 1 took pictures, red circles are the areas you have already chosen,
+the newest in yellow. Grey regions without red circles are unexplored. Areas without grey dots have no images.
+The second attached image shows the last images the wanderer kept, as it saw them (false colour: near infrared as red, red as green, green as
+blue), each labelled with its step; the newest is outlined in white. At step 1 it shows the image where the wanderer starts.
+After each step you are told how novel the area was to the wanderer: 0 means as novel as the areas offered so far, positive more novel, negative
+less. Low novelty means the wanderer is bored there: go somewhere very different.
+
+{history}
+The wanderer is now at {pos}. This is step {step} of {steps}.
+
+Reply only with JSON: {{"seen": "<what you see in the newest image, one sentence>", "place": "<the name of the place you choose>", "lat": <number>, "lon": <number>, "reason": "<one sentence>"}}"""
+
 REPLY_BLIND = '{"lat": <number>, "lon": <number>, "radius_km": <number>, "reason": "<one sentence>"}'
 REPLY_SEEING = '{"seen": "<what you see in the newest image, one sentence>", "lat": <number>, "lon": <number>, "radius_km": <number>, "reason": "<one sentence>"}'
 SEEING = ("\nThe attached image shows the last images the wanderer kept, as it saw them (false colour: near infrared as red, red as green, "
@@ -109,7 +131,36 @@ def parse_area(text: str, r_min: float, r_max: float) -> dict | None:
         return None
     lo = (lo + 180.0) % 360.0 - 180.0
     return {"lat": la, "lon": lo, "radius_req": r, "radius_km": float(np.clip(r, r_min, r_max)), "reason": str(d.get("reason", ""))[:500],
-            "seen": str(d.get("seen", ""))[:500]}
+            "seen": str(d.get("seen", ""))[:500], "place": str(d.get("place", ""))[:200]}
+
+
+_MAP_BG: dict = {}
+
+
+def world_map(world, areas: list[dict], radius_km: float, w: int = 1024) -> bytes:
+    """The archive as a map (plate carree): grey where Landsat 1 has a cell, red circles for the areas chosen so far, the newest in yellow. JPEG."""
+    import io
+
+    from PIL import Image, ImageDraw
+
+    h = w // 2
+    if w not in _MAP_BG:
+        x = np.clip(((world.lon + 180) / 360 * w).astype(int), 0, w - 1)
+        y = np.clip(((90 - world.lat) / 180 * h).astype(int), 0, h - 1)
+        cnt = np.zeros((h, w))
+        np.add.at(cnt, (y, x), 1)
+        g = np.where(cnt > 0, 110, 0).astype(np.uint8)
+        _MAP_BG[w] = np.stack([g, g, g], -1)
+    im = Image.fromarray(_MAP_BG[w].copy())
+    d = ImageDraw.Draw(im)
+    for i, a in enumerate(areas):
+        cx, cy = (a["lon"] + 180) / 360 * w, (90 - a["lat"]) / 180 * h
+        ry = radius_km / 111.2 / 180 * h
+        rx = ry / max(np.cos(np.radians(a["lat"])), 0.2)
+        d.ellipse([cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 2], outline=(255, 220, 0) if i == len(areas) - 1 else (230, 40, 40), width=2)
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=90)
+    return b.getvalue()
 
 
 def seen_sheet(store, kept: list[tuple[str, int]], px: int = 256) -> bytes:
@@ -216,9 +267,12 @@ def run(cfg: dict, persona: str, name: str) -> Path:
 
     visits: dict[int, int] = {}
     steps_log, cand_log, history = [], [], []
+    world_task = cfg.get("llm_task", "area") == "world"  # Moe 2026-12-11: the aim to cover the planet, a fixed radius, a map
+    r_fixed = float(cfg["area_radius_km"]) if cfg.get("area_radius_km") else None
+    assert not world_task or (r_fixed and int(cfg.get("llm_images", 0))), "llm_task world needs area_radius_km and llm_images"
     n_img = int(cfg.get("llm_images", 0))  # 0: the LLM is blind (the Mistral walks); k: it sees the last k images the wanderer kept
     kept: list[tuple[str, int]] = [("start", int(image_key(t, 0)))]
-    if n_img:
+    if n_img or world_task:
         (out / "seen").mkdir(exist_ok=True)
     llm_file = open(out / "llm.jsonl", "a")
     t0 = time.time()
@@ -234,15 +288,15 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         lines = ["Your areas so far (most recent last):"]
         for h in history[-int(cfg.get("history_len", 15)):]:
             if h["n"] == 0:
-                lines.append(f"- step {h['step']}: centre ({h['lat']:.2f}, {h['lon']:.2f}), radius {h['r']:.0f} km: no images.")
+                lines.append(f"- step {h['step']}: {h.get('place') or 'centre'} ({h['lat']:.2f}, {h['lon']:.2f}), radius {h['r']:.0f} km: no images.")
             else:
-                lines.append(f"- step {h['step']}: centre ({h['lat']:.2f}, {h['lon']:.2f}), radius {h['r']:.0f} km, {h['n']} images, area novelty {h['nov']:+.2f}; "
+                lines.append(f"- step {h['step']}: {h.get('place') or 'centre'} ({h['lat']:.2f}, {h['lon']:.2f}), radius {h['r']:.0f} km, {h['n']} images, area novelty {h['nov']:+.2f}; "
                              f"kept the image at ({h['tlat']:.2f}, {h['tlon']:.2f}), {h['date']}.")
         return "\n".join(lines)
 
     def random_area() -> dict:
         c = int(world.pool[r_area.integers(len(world.pool))])
-        r = float(np.exp(r_area.uniform(np.log(r_min), np.log(r_max))))
+        r = r_fixed or float(np.exp(r_area.uniform(np.log(r_min), np.log(r_max))))  # the random picker uses the fixed radius too, when there is one
         return {"lat": float(lat[c]), "lon": float(lon[c]), "radius_req": r, "radius_km": r, "reason": ""}
 
     for step in range(steps):
@@ -253,17 +307,27 @@ def run(cfg: dict, persona: str, name: str) -> Path:
             if persona == "random":
                 area = random_area()
             else:
-                prompt = TASK.format(r_min=r_min, r_max=r_max, n=n_off, history=hist_text(), pos=f"({lat[t]:.2f}, {lon[t]:.2f})", step=step + 1, steps=steps,
-                                     seeing=SEEING if n_img else "", reply_format=REPLY_SEEING if n_img else REPLY_BLIND)
-                imgs = None
+                pos = f"({lat[t]:.2f}, {lon[t]:.2f})"
+                if world_task:
+                    prompt = TASK_WORLD.format(radius=r_fixed, n=n_off, history=hist_text(), pos=pos, step=step + 1, steps=steps)
+                else:
+                    prompt = TASK.format(r_min=r_min, r_max=r_max, n=n_off, history=hist_text(), pos=pos, step=step + 1, steps=steps,
+                                         seeing=SEEING if n_img else "", reply_format=REPLY_SEEING if n_img else REPLY_BLIND)
+                imgs = []
+                if world_task:  # the map of the archive with the areas chosen so far, the newest in yellow; saved beside the run
+                    mp = world_map(world, [h for h in history], r_fixed)
+                    (out / "seen" / f"map_{step + 1:02d}.jpg").write_bytes(mp)
+                    imgs.append(base64.b64encode(mp).decode())
                 if n_img:  # the LLM sees the last n_img images the wanderer kept (the start image at step 1); saved beside the run
                     jpg = seen_sheet(store, kept[-n_img:])
                     (out / "seen" / f"step_{step + 1:02d}.jpg").write_bytes(jpg)
-                    imgs = [base64.b64encode(jpg).decode()]
+                    imgs.append(base64.b64encode(jpg).decode())
                 tl = time.time()
                 reply = ollama(cfg["llm_model"], PERSONAS[persona], prompt, seed * 100_000 + step * 100 + attempts, float(cfg["llm_temperature"]), cfg["llm_url"],
                                cfg.get("llm_keep_alive", 0), imgs)
                 area = parse_area(reply, r_min, r_max)
+                if area is not None and r_fixed:  # llm_task world: the radius is not the LLM's to choose
+                    area.update(radius_req=r_fixed, radius_km=r_fixed)
                 llm_file.write(json.dumps({"step": step, "attempt": attempts, "prompt": prompt, "reply": reply, "parsed": area, "sec": time.time() - tl}) + "\n")
                 llm_file.flush()
             attempts += 1
@@ -275,7 +339,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
                     break
                 n_empty += 1
                 if persona != "random":
-                    history.append({"step": step + 1, "lat": area["lat"], "lon": area["lon"], "r": area["radius_km"], "n": 0})
+                    history.append({"step": step + 1, "lat": area["lat"], "lon": area["lon"], "r": area["radius_km"], "n": 0, "place": area.get("place", "")})
             if persona != "random" and attempts >= int(cfg["max_retries"]):
                 area, fallback = random_area(), True
                 cells = area_cells(area["lat"], area["lon"], area["radius_km"])
@@ -306,7 +370,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         acq = store.acquisitions(keys).set_index("tile_idx")
         date = str(pd.Timestamp(acq.timestamp[k_j]).date())
         nov = float(np.mean(I))
-        rec.update(persona=persona, area_lat=area["lat"], area_lon=area["lon"], area_r_km=area["radius_km"], area_r_req=area["radius_req"], reason=area["reason"], seen=area.get("seen", ""),
+        rec.update(persona=persona, area_lat=area["lat"], area_lon=area["lon"], area_r_km=area["radius_km"], area_r_req=area["radius_req"], reason=area["reason"], seen=area.get("seen", ""), place=area.get("place", ""),
                    fallback=fallback, llm_attempts=attempts, n_parse_fail=n_parse_fail, n_empty=n_empty, n_area_cells=len(cells), n_offers=len(keys),
                    n_dropped=len(dropped), area_novelty=nov, tile_idx=k_j, cell=c_j, grid_cell=str(gcell[c_j]), lat=float(lat[c_j]), lon=float(lon[c_j]),
                    date=date, acq_rank=int(split_key(k_j)[1]), I=float(I[j]), I_max_rank=1, revisit=visits[c_j] > 1,
@@ -320,7 +384,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
                                       "date": acq.timestamp.reindex(keys).astype(str).str[:10].to_numpy(), "night": acq.night.reindex(keys).to_numpy()})
                         .join(q.drop(columns=[c for c in ("grid_cell", "cell", "scene", "timestamp", "night") if c in q.columns]), on="tile_idx"))
         if persona != "random":
-            history.append({"step": step + 1, "lat": area["lat"], "lon": area["lon"], "r": area["radius_km"], "n": len(keys), "nov": nov,
+            history.append({"step": step + 1, "lat": area["lat"], "lon": area["lon"], "r": area["radius_km"], "n": len(keys), "nov": nov, "place": area.get("place", ""),
                             "tlat": float(lat[c_j]), "tlon": float(lon[c_j]), "date": date})
         t = c_j
         kept.append((f"step {step + 1}", k_j))
