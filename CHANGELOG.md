@@ -2,6 +2,15 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-11: experiment 17, seeing: Gemma 3 4B replaces Mistral and sees the images the wanderer kept
+
+- **What changed.**
+  - `agent/llm_walk.py`: `llm_images: k` shows the LLM the last k images kept, as a 3 × 3 JPEG sheet in the walker's own false colour, labelled by step, newest outlined (`seen_sheet`). The sheets are saved in `<run>/seen/`. The LLM also answers `seen`, one sentence on what it sees in the newest image. With `llm_images: 0` the prompt is the blind one, word for word.
+  - `configs/17_llm/e17_vlm.yaml`: Gemma 3 4B (`gemma3:4b`, Ollama), `llm_images: 9`. `scripts/e17_run.sh` takes the config as its argument (default `e17_vlm`); the order is unchanged, the artist-curator first.
+  - The blind Mistral walks stay as records: curator seed 0 complete, seed 1 stopped at step 30.
+- **Why this approach.** Moe, 2026-12-11: "use one of the lightweight Gemma multimodal models and get rid of Mistral. Let the model see." The blind curator's choices were the eye's alone: Mistral never left the Dakotas, and its reasons spoke of novelty, not art (4 of 50). Set by hand, in addition: the sheet, its 9 images, the false-colour sentence and the `seen` field.
+- **What I expect.** Predictions 202–206 (`notes/06_characters/expectations.md`): Gemma moves the wanderer farther, its reasons speak the lens and name the artefacts it sees, but what the wanderer takes in an area stays the eye's. Learning progress will not keep the stripes out. In the blind walk, learning progress alone would have taken a striped tile 57 % of the time from step 7, novelty alone 36 %. The banding is regular, so it is learnable within a tile, and the probe rewards it.
+
 ## 2026-12-11: experiment 17, an LLM names the area and the wanderer takes the most novel of 1,000 images
 
 - **What changed.**

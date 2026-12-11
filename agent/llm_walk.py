@@ -31,6 +31,7 @@ lat, lon, raw and z signals, interest, chosen, and its pixel quirks, measured bu
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import time
@@ -59,12 +60,17 @@ TASK = """A wanderer, an algorithm with two small neural networks for eyes, move
 Each step you choose an area: a centre (latitude, longitude) and a radius in km ({r_min:g} to {r_max:g}). The wanderer is shown up to {n} images
 of 10 km cells from that area and keeps the one most novel to it; it learns from what it keeps, so what it has seen often becomes familiar.
 You are told how novel the area was to the wanderer: 0 means as novel as the areas offered so far, positive more novel, negative less.
-You may stay near where the wanderer is or move it anywhere on Earth. Not every place was imaged; an area without images is reported.
+You may stay near where the wanderer is or move it anywhere on Earth. Not every place was imaged; an area without images is reported.{seeing}
 
 {history}
 The wanderer is now at {pos}. This is step {step} of {steps}.
 
-Reply only with JSON: {{"lat": <number>, "lon": <number>, "radius_km": <number>, "reason": "<one sentence>"}}"""
+Reply only with JSON: {reply_format}"""
+
+REPLY_BLIND = '{"lat": <number>, "lon": <number>, "radius_km": <number>, "reason": "<one sentence>"}'
+REPLY_SEEING = '{"seen": "<what you see in the newest image, one sentence>", "lat": <number>, "lon": <number>, "radius_km": <number>, "reason": "<one sentence>"}'
+SEEING = ("\nThe attached image shows the last images the wanderer kept, as it saw them (false colour: near infrared as red, red as green, "
+          "green as blue), each labelled with its step; the newest is outlined in white. At step 1 it shows the image where the wanderer starts.")
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -73,9 +79,10 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 2 * EARTH_R_KM * np.arcsin(np.sqrt(a))
 
 
-def ollama(model: str, system: str, prompt: str, seed: int, temperature: float, url: str, keep_alive=0) -> str:
+def ollama(model: str, system: str, prompt: str, seed: int, temperature: float, url: str, keep_alive=0, images: list[str] | None = None) -> str:
     # keep_alive 0: the model leaves memory after each reply (4.7 GB on the Mac); reloading costs a few seconds a step
     body = json.dumps({"model": model, "system": system, "prompt": prompt, "format": "json", "stream": False, "keep_alive": keep_alive,
+                       **({"images": images} if images else {}),
                        "options": {"seed": int(seed), "temperature": float(temperature)}}).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -101,7 +108,35 @@ def parse_area(text: str, r_min: float, r_max: float) -> dict | None:
     if not (np.isfinite(la) and np.isfinite(lo) and np.isfinite(r)) or abs(la) > 90:
         return None
     lo = (lo + 180.0) % 360.0 - 180.0
-    return {"lat": la, "lon": lo, "radius_req": r, "radius_km": float(np.clip(r, r_min, r_max)), "reason": str(d.get("reason", ""))[:500]}
+    return {"lat": la, "lon": lo, "radius_req": r, "radius_km": float(np.clip(r, r_min, r_max)), "reason": str(d.get("reason", ""))[:500],
+            "seen": str(d.get("seen", ""))[:500]}
+
+
+def seen_sheet(store, kept: list[tuple[str, int]], px: int = 256) -> bytes:
+    """What the LLM is shown: the last images the wanderer kept, labelled, in a grid of up to 3 x 3 (the newest last, outlined); JPEG."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    n = len(kept)
+    cols = min(3, n)
+    rows = int(np.ceil(n / cols))
+    lab = 22
+    im = Image.new("RGB", (cols * px + (cols + 1) * 4, rows * (px + lab) + (rows + 1) * 4), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    try:
+        f = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 16)
+    except OSError:
+        f = ImageFont.load_default()
+    for i, (label, key) in enumerate(kept):
+        x, y = 4 + (i % cols) * (px + 4), 4 + (i // cols) * (px + lab + 4)
+        im.paste(Image.fromarray(store.get_lowres(int(key))).resize((px, px)), (x, y + lab))
+        d.text((x + 2, y + 2), label, fill=(255, 255, 255), font=f)
+        if i == n - 1:
+            d.rectangle([x - 3, y + lab - 3, x + px + 2, y + lab + px + 2], outline=(255, 255, 255), width=3)
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=90)
+    return b.getvalue()
 
 
 class _Pass:
@@ -181,6 +216,10 @@ def run(cfg: dict, persona: str, name: str) -> Path:
 
     visits: dict[int, int] = {}
     steps_log, cand_log, history = [], [], []
+    n_img = int(cfg.get("llm_images", 0))  # 0: the LLM is blind (the Mistral walks); k: it sees the last k images the wanderer kept
+    kept: list[tuple[str, int]] = [("start", int(image_key(t, 0)))]
+    if n_img:
+        (out / "seen").mkdir(exist_ok=True)
     llm_file = open(out / "llm.jsonl", "a")
     t0 = time.time()
 
@@ -214,9 +253,16 @@ def run(cfg: dict, persona: str, name: str) -> Path:
             if persona == "random":
                 area = random_area()
             else:
-                prompt = TASK.format(r_min=r_min, r_max=r_max, n=n_off, history=hist_text(), pos=f"({lat[t]:.2f}, {lon[t]:.2f})", step=step + 1, steps=steps)
+                prompt = TASK.format(r_min=r_min, r_max=r_max, n=n_off, history=hist_text(), pos=f"({lat[t]:.2f}, {lon[t]:.2f})", step=step + 1, steps=steps,
+                                     seeing=SEEING if n_img else "", reply_format=REPLY_SEEING if n_img else REPLY_BLIND)
+                imgs = None
+                if n_img:  # the LLM sees the last n_img images the wanderer kept (the start image at step 1); saved beside the run
+                    jpg = seen_sheet(store, kept[-n_img:])
+                    (out / "seen" / f"step_{step + 1:02d}.jpg").write_bytes(jpg)
+                    imgs = [base64.b64encode(jpg).decode()]
                 tl = time.time()
-                reply = ollama(cfg["llm_model"], PERSONAS[persona], prompt, seed * 100_000 + step * 100 + attempts, float(cfg["llm_temperature"]), cfg["llm_url"], cfg.get("llm_keep_alive", 0))
+                reply = ollama(cfg["llm_model"], PERSONAS[persona], prompt, seed * 100_000 + step * 100 + attempts, float(cfg["llm_temperature"]), cfg["llm_url"],
+                               cfg.get("llm_keep_alive", 0), imgs)
                 area = parse_area(reply, r_min, r_max)
                 llm_file.write(json.dumps({"step": step, "attempt": attempts, "prompt": prompt, "reply": reply, "parsed": area, "sec": time.time() - tl}) + "\n")
                 llm_file.flush()
@@ -260,7 +306,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         acq = store.acquisitions(keys).set_index("tile_idx")
         date = str(pd.Timestamp(acq.timestamp[k_j]).date())
         nov = float(np.mean(I))
-        rec.update(persona=persona, area_lat=area["lat"], area_lon=area["lon"], area_r_km=area["radius_km"], area_r_req=area["radius_req"], reason=area["reason"],
+        rec.update(persona=persona, area_lat=area["lat"], area_lon=area["lon"], area_r_km=area["radius_km"], area_r_req=area["radius_req"], reason=area["reason"], seen=area.get("seen", ""),
                    fallback=fallback, llm_attempts=attempts, n_parse_fail=n_parse_fail, n_empty=n_empty, n_area_cells=len(cells), n_offers=len(keys),
                    n_dropped=len(dropped), area_novelty=nov, tile_idx=k_j, cell=c_j, grid_cell=str(gcell[c_j]), lat=float(lat[c_j]), lon=float(lon[c_j]),
                    date=date, acq_rank=int(split_key(k_j)[1]), I=float(I[j]), I_max_rank=1, revisit=visits[c_j] > 1,
@@ -277,6 +323,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
             history.append({"step": step + 1, "lat": area["lat"], "lon": area["lon"], "r": area["radius_km"], "n": len(keys), "nov": nov,
                             "tlat": float(lat[c_j]), "tlon": float(lon[c_j]), "date": date})
         t = c_j
+        kept.append((f"step {step + 1}", k_j))
         cap = enforce(float(cfg["cache_cap_gb"]))
         print(f"[{out.name}] step {step + 1}/{steps}  {time.time() - t0:.0f}s  area ({area['lat']:.1f}, {area['lon']:.1f}) r {area['radius_km']:.0f} km"
               f"{' FALLBACK' if fallback else ''}  offers {len(keys)}  nov {nov:+.2f}  took {gcell[c_j]} {date}  fetch {tf:.0f}s  cache {cap.get('gb_after', cap['gb'])} GB", flush=True)

@@ -455,3 +455,13 @@ Moe, 2026-12-11 (`notes/brief_landsat_llm.md`; decisions in conversation): the L
 199. **The LLM ignores the feedback.** In each LLM walk, the Spearman correlation between an area's novelty and the distance to the next area's centre is within ±0.3. Low confidence: the task text tells it what the number means.
 200. **The LLM repeats itself; chance does not.** Each LLM walk has at most 30 distinct area centres (rounded to 1°) in 50 steps; each random walk has 45 or more. Areas without images (fallbacks) take less than 10 % of steps in each LLM walk.
 201. **Chance finds more novelty.** The mean area novelty of each random seed is above that of every LLM seed (persona and neutral), because random areas are far apart and the LLM's are near each other.
+
+### Experiment 17, seeing (`e17_vlm`; added 2026-12-11, 13:00, before any seeing walk; the blind Mistral curator's seed 0 had been seen and read, and its seed 1 was stopped at step 30)
+
+Moe, 2026-12-11: Mistral is replaced by Gemma 3 4B (multimodal, Ollama), which sees the last 9 images the wanderer kept (a 3 × 3 sheet, newest outlined; at step 1 the start image) and says in one sentence what it sees in the newest (`seen`). Everything else as `e17_llm`; predictions 195–201 apply to these walks as well. Set by hand, in addition: the sheet (9 images, the walker's own false colour, labelled by step), the sentence that explains the false colour, and the `seen` field.
+
+202. **Seeing loosens the region.** Each seeing curator walk names more distinct area centres (rounded to 1°) than the blind curator's 8, and at least one centre more than 1,000 km from the start.
+203. **The lens speaks.** In each persona walk, at least half the `reason` fields refer to what is seen or to the lens (colour, form, pattern, texture, landscape, landform, river, signal, artefact, sensor, scan and similar), against 4 of 50 for the blind curator.
+204. **Gemma sees the apparatus.** Over the steps where the newest kept image is striped (stripe > 0.05 in any band) or mostly fill, its `seen` sentence names the artefact (stripe, line, band, noise, glitch, black, error, distortion, artefact or similar) in at least half, pooled per persona.
+205. **The lens still does not reach the eye.** As 198: for each persona, chosen-minus-offered fill, cloud, night and stripe shares fall within the range of the neutral and random seeds.
+206. **The media archaeologist goes looking for the apparatus.** Its walks take striped or fill tiles more often than the curator's and the geographer's, in both seeds. Low confidence: it chooses areas, not images, and stripes are where they are.
