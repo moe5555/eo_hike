@@ -1,4 +1,4 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-09, 23:50 (experiments 14 and 15 read out, 186–194 scored, `notes/14_mixed/report.md`; before that, 2026-11-25: G1–G4 recursion and the Landsat 1 upscaler done and reported in `notes/recursion_report.md`, 169–173 scored; G5 ended early by Moe's decision, training stopped at 2,252 and 2,004 kimg with no readouts; the pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-11, 20:00 (experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
 
 # Where we are, in thesis terms
 ## RQ1:
@@ -49,6 +49,14 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - **The current design with four seeds:** no consistent sign in time at r_min; the curious walker has fewer places in 4 of 4 pairs, and longer ones (post hoc).
   - 186 wrong (curious) and right (Null); 187 partly right; 188 too thin; 189, 191 and 192 right; 190 and 193 wrong; 194 partly right.
 
+- **Experiment 17, an LLM names the place, the wanderer chooses the image** (`notes/17_llm/report.md`; e12 mission world, 50 steps, 1,000 offers within 300 km of a centre Gemma 3 4B names under the curator prompt, seeing the kept images and a map; 4 seeds per condition; Gemma is not reproducible under Ollama on the Mac):
+  - **Clear over cloud is the curious eye's, against an area-matched Null** (a lead, 4 of 4): cloud taken − offered −0.10 to −0.24 against −0.05 to +0.04. Quirky tiles 0.10–0.18 of what it takes against 0.27–0.35 offered; the Null takes them as offered.
+  - **The newborn eye opens on void and glitch** (3–6 quirky tiles in steps 1–10 against 1–4; 3 of 4 pairs, one tie).
+  - **Where the walks go is Gemma's:** the same canon of famous landscapes under both wanderers (Amazon, Congo, Sahara, Tibet, Greenland, Antarctica…), a tour then stays. The curator prompt, not the eye, makes it dwell (the one neutral-prompt walk: median jump 5,153 km).
+  - **The eye may lengthen the stays through Gemma** (longest stay 8–21 against 5–9 steps): a hint, the ranges overlap.
+  - **The Null's most striking sheets are the apparatus by place:** Falklands scan lines over cloud, Antarctic pastel stripes, each a random pick.
+  - 211 and 212 wrong by the letter (direction right); 213, 214 and 215 wrong; 207 right; 210 right for cloud, stripes 3 of 4. The persona comparison (195–206) was dropped by Moe and not tested.
+
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
 
@@ -95,6 +103,12 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **By eye:** G4-curious is grey-khaki under fine multicoloured scan lines, with a recurring teal lake with a red rim; G4-null is still more varied, but much stripier than G3-null.
 
 # Decisions taken since the last update, and why
+- **Moe, 2026-12-11 (experiment 17):**
+  - run `notes/brief_landsat_llm.md` as a speed run: coordinates and novelty to the LLM, argmax with live eyes, 50 steps;
+  - the artist-curator first, always: artistic results lead;
+  - Mistral replaced by Gemma 3 4B, which sees the kept images ("let the model see"); then asked to cover the planet (the world task, a fixed 300 km area, a map);
+  - the persona comparison dropped: Gemma and the curator prompt held fixed, curious against Null, because the thesis is about the algorithmic search, not the LLM.
+- **Mine, within the run instruction:** offers scored in chunks of 125 and the LLM unloaded between replies, after scoring 1,000 offers at once made the Mac swap (12 GB → 3.7 GB; same argmax).
 - **Moe, 2026-12-09:** `runs/` is sorted by world into `runs/landsat1/` and `runs/sentinel2/` (`scripts/sort_runs.py`), and the code paths on this branch follow it. Notes and reports keep their old paths as records.
 - **Moe, 2026-11-14:**
   - latent walks in G1: fresh walkers with the same config, z-sphere calibrated, snapshot as time, queued to start on their own;
@@ -111,6 +125,7 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **chroma_y added next to row roughness, post hoc (2026-11-21):** the old statistic was blind to what the images show. Predictions stated on row roughness are still scored on it.
 
 # Waiting for Moe
+- **"The LLM picks the place, the wanderer picks the image": a premise to keep?** The eye's taste is clean against an area-matched Null, but "where" is Gemma's canon. If it continues: log Gemma's replies and replay them to the Null (isolates the eye, loses the loop), or more steps.
 - **Mixed-distance offers as a premise of the wanderer?** It is the first design where the curious walker's movement differs from the Null's. If yes:
   - a stated test on seeds 4–7 of the interest-to-distance coupling and of the current design's longer places;
   - then the clock world.
@@ -132,6 +147,7 @@ What do GANs trained recursively on these paths construct, and do their worlds d
 3. **Open checks of the research note:** the missing ~14k items, the L1GS offset distribution, impulse noise, 6-bit combs.
 
 # Next milestone and its risk
+- **Experiment 17 is done on the Mac** (2026-12-11 19:47); nothing is running there. Ollama keeps `gemma3:4b` (3.4 GB); Mistral was removed. The tile cache sits at its 25 GB cap.
 - **The run is stopped for review** (2026-11-25 20:00). Nothing is running on the GPU.
 - **Risks:**
   - **The PC is not sorted yet.** After a pull, the pipeline and every G-script look for `runs/landsat1/g1/` and so on. Run `scripts/sort_runs.py` there (dry run first, then `--apply`) before anything else.

@@ -2,6 +2,12 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-11: experiment 17 read out, curious against Null with Gemma held fixed (4 seeds each)
+
+- **What changed.** No code in the walker. `analysis/e17/compare.py` (the per-walk readout) and `notes/17_llm/report.md`. Predictions 211–215 scored, plus 195, 207 and 210 where the walks bear on them.
+- **Why this approach.** The comparison Moe asked for: Gemma and the curator prompt as part of the world, the wanderer's choice within each area as the variable. Four seeds per condition, so the cloud gap can count as a lead.
+- **What I expect.** Nothing new is running. Finding 1 (clear over cloud, 4 of 4 against an area-matched Null) is the one lead; the eye's effect on where Gemma sends it is a hint. Whether "an LLM picks the place, the wanderer picks the image" stays a premise is Moe's decision.
+
 ## 2026-12-11: experiment 17, curious against Null with Gemma held fixed
 
 - **What changed.**
