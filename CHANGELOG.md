@@ -2,6 +2,17 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-11: experiment 17, an LLM names the area and the wanderer takes the most novel of 1,000 images
+
+- **What changed.**
+  - `agent/llm_walk.py` and `configs/17_llm/e17_llm.yaml`, after `notes/brief_landsat_llm.md`. Each step an LLM (Mistral 7B via Ollama, local) names an area (centre and radius, clamped to 15–2,000 km). Up to 1,000 cells are drawn from it, each at its next acquisition in the e12 mission world. The e14 eyes score them, the wanderer takes the argmax of interest, and the area's mean interest goes back to the LLM.
+  - Five conditions: the brief's three personas, a neutral prompt, and a random area picker (no LLM). 50 steps, seeds 0–1, born on 479U_839L. `scripts/e17_run.sh` runs all ten in sequence, seed 0 of every condition first.
+  - The LLM sees coordinates, dates and the area's novelty only: never pixels or quirks. Every offer is logged with its quirks (`candidates.parquet`), and every prompt and reply in `llm.jsonl`.
+  - The cache cap (25 GB, LRU) is enforced after every step: 1,000 offers a step would otherwise fill the disk.
+  - The brief's media-archaeologist prompt begins "You are a geographer"; read as a typo.
+- **Why this approach.** Moe's decisions of 2026-12-11: coordinates and novelty to the LLM, argmax with live eyes, the random and neutral controls, 50 steps and 2 seeds as a speed run. Set by hand: the prompts, the feedback, the LLM's temperature (0.7), 1,000 offers, argmax, the clamp, the length. An LLM with a persona is a task by definition: this is the contrast to intrinsic motivation, not a new wanderer.
+- **What I expect.** Predictions 195–201 (`notes/06_characters/expectations.md`). Chiefly: argmax over 1,000 lands on the apparatus (fill, cloud, night), and the lens changes where the wanderer goes but not what it takes. Two seeds: hints only. Fetching, not the LLM, sets the pace: about 12.6 cells/s, so roughly 80 s a step and 10–12 h for all ten walks.
+
 ## 2026-12-10: the walker's memory space in the viewer (`log_space`), and one walk re-run with it
 
 - **What changed.**
