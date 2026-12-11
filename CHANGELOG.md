@@ -2,6 +2,16 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-11: experiment 17, curious against Null with Gemma held fixed
+
+- **What changed.**
+  - `agent/llm_walk.py`, `choice: uniform`: the Null takes one of the area's offers at random (stream `choice`). Its eyes still score, train and remember, and Gemma is told the Null's area novelty. `I_rank` (the taken offer's rank in interest) and `choice` are now logged per step.
+  - `configs/17_llm/e17_world_null.yaml` is `e17_world` with the uniform choice. The prompt is word for word the same, so Gemma does not know which wanderer it steers.
+  - `scripts/e17_null_run.sh` runs the Null's curator seeds 0–1, then seeds 2–3 of both conditions: 4 against 4.
+  - The prompt comparison is dropped: the geographer, media-archaeologist and random-area walks were not run. The random-area walk was stopped at step 2 and deleted. The curator seeds 0–1 and the neutral seed 0 stay as records.
+- **Why this approach.** Moe, 2026-12-11: the thesis is about the algorithmic search, not the LLM. Holding Gemma and its prompt fixed makes it part of the world, and the comparison isolates the wanderer's choice within each area, plus whatever the loop through Gemma carries into the path.
+- **What I expect.** Predictions 211–215: the void-and-glitch opening and the taste against cloud are the curious eye's; the dwelling and Antarctica are Gemma's and the curator's, so the Null shares them. Gemma is not strictly reproducible under Ollama on the Mac (the same prompt and seed gave a different first area), so seeds fix the wanderer, not the LLM.
+
 ## 2026-12-11: experiment 17, the world task: Gemma is asked to cover the planet, and shown a map
 
 - **What changed.**

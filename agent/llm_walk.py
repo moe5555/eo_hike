@@ -255,13 +255,16 @@ def run(cfg: dict, persona: str, name: str) -> Path:
     ss = np.random.SeedSequence(seed).spawn(len(RNG_STREAMS) + 2)
     sd = dict(zip(RNG_STREAMS, ss[: len(RNG_STREAMS)]))
     r_offer, r_area = np.random.default_rng(sd["offers"]), np.random.default_rng(ss[len(RNG_STREAMS)])
+    r_choice = np.random.default_rng(sd["choice"])  # draws only under choice: uniform
+    uniform = cfg.get("choice", "argmax") == "uniform"
+    assert cfg.get("choice", "argmax") in ("argmax", "uniform"), cfg.get("choice")
     torch.manual_seed(int(sd["init"].generate_state(1)[0]))
     gen, gen_replay = (torch.Generator(device=dev).manual_seed(int(sd[k].generate_state(1)[0])) for k in ("crops", "replay"))
     te = TwoEye(cfg, dev)
 
     meta = {"run_id": out.name, "experiment": "e17_llm", "persona": persona, "system_prompt": PERSONAS.get(persona), "seed": seed, "git": git_hash(),
             "device": dev, "torch": torch.__version__, "llm": None if persona == "random" else cfg["llm_model"], "llm_temperature": cfg["llm_temperature"],
-            "n_offers": n_off, "r_min": r_min, "r_max": r_max, "choice": "argmax", "start_tile": int(t), "start_cell": str(gcell[t]),
+            "n_offers": n_off, "r_min": r_min, "r_max": r_max, "choice": cfg.get("choice", "argmax"), "start_tile": int(t), "start_cell": str(gcell[t]),
             "started": time.strftime("%Y-%m-%d %H:%M:%S"), "eye": {"w": te.w, "novelty_topk": te.k_top}}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
 
@@ -359,7 +362,9 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         # -- score and choose (argmax) --------------------------------------------------
         sc = score_chunked(te, step, x, keys, int(cfg.get("score_chunk", 125)))
         I = sc["I"]
-        j = int(np.argmax(I))
+        # choice: argmax (the curious wanderer) | uniform (the Null, Moe 2026-12-11: one of the offers at random; its eyes still score, train and
+        # remember, and its area novelty is what the LLM is told, as for the compass Null of e12)
+        j = int(r_choice.integers(len(keys))) if uniform else int(np.argmax(I))
         k_j, c_j = keys[j], int(cl[j])
         rec = {"step": step, **te.log_choice(j, sc)}
         tr = te.train(step, x[j : j + 1], sc["n_crop"][j], gen, gen_replay)
@@ -373,7 +378,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         rec.update(persona=persona, area_lat=area["lat"], area_lon=area["lon"], area_r_km=area["radius_km"], area_r_req=area["radius_req"], reason=area["reason"], seen=area.get("seen", ""), place=area.get("place", ""),
                    fallback=fallback, llm_attempts=attempts, n_parse_fail=n_parse_fail, n_empty=n_empty, n_area_cells=len(cells), n_offers=len(keys),
                    n_dropped=len(dropped), area_novelty=nov, tile_idx=k_j, cell=c_j, grid_cell=str(gcell[c_j]), lat=float(lat[c_j]), lon=float(lon[c_j]),
-                   date=date, acq_rank=int(split_key(k_j)[1]), I=float(I[j]), I_max_rank=1, revisit=visits[c_j] > 1,
+                   date=date, acq_rank=int(split_key(k_j)[1]), I=float(I[j]), I_rank=int((I > I[j]).sum()) + 1, choice=cfg.get("choice", "argmax"), revisit=visits[c_j] > 1,
                    dist_km=float(haversine_km(lat[t], lon[t], lat[c_j], lon[c_j])), area_dist_km=float(haversine_km(lat[t], lon[t], area["lat"], area["lon"])),
                    **{f"tr_{a}": b for a, b in tr.items()}, fetch_sec=tf, sec=time.time() - ts, **{f"q_{c}": q.loc[k_j, c] for c in q.columns if c not in ("grid_cell",) and k_j in q.index})
         steps_log.append(rec)
