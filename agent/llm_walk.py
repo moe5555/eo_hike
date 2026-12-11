@@ -73,8 +73,9 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 2 * EARTH_R_KM * np.arcsin(np.sqrt(a))
 
 
-def ollama(model: str, system: str, prompt: str, seed: int, temperature: float, url: str) -> str:
-    body = json.dumps({"model": model, "system": system, "prompt": prompt, "format": "json", "stream": False,
+def ollama(model: str, system: str, prompt: str, seed: int, temperature: float, url: str, keep_alive=0) -> str:
+    # keep_alive 0: the model leaves memory after each reply (4.7 GB on the Mac); reloading costs a few seconds a step
+    body = json.dumps({"model": model, "system": system, "prompt": prompt, "format": "json", "stream": False, "keep_alive": keep_alive,
                        "options": {"seed": int(seed), "temperature": float(temperature)}}).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -101,6 +102,46 @@ def parse_area(text: str, r_min: float, r_max: float) -> dict | None:
         return None
     lo = (lo + 180.0) % 360.0 - 180.0
     return {"lat": la, "lon": lo, "radius_req": r, "radius_km": float(np.clip(r, r_min, r_max)), "reason": str(d.get("reason", ""))[:500]}
+
+
+class _Pass:
+    """A stand-in for the eyes' running norms while scoring a chunk: returns the raw values and updates nothing."""
+
+    def __call__(self, v):
+        return v
+
+
+def score_chunked(te, step: int, x: torch.Tensor, keys: list[int], chunk: int) -> dict:
+    """TwoEye.score over all offers, computed in chunks (scoring 1,000 offers at once took 12 GB on the Mac, 2026-12-11), with the
+    running norms applied once to the whole set, as one call would: the same z, interest and crop log as te.score(step, x, keys)."""
+    if len(keys) <= chunk:
+        return te.score(step, x, keys, set(te.tiles), True)
+    empty = te.mem_crop is None
+    norms, long = te.norms, te.long
+    te.norms, te.long = {k: _Pass() for k in norms}, {k: _Pass() for k in long}
+    parts, crops = [], []
+    try:
+        for i in range(0, len(keys), chunk):
+            parts.append(te.score(step, x[i : i + chunk], keys[i : i + chunk], set(te.tiles), True))
+            crops.append(te._last_crops)
+            if torch.backends.mps.is_available():
+                torch.mps.empty_cache()
+    finally:
+        te.norms, te.long = norms, long
+    cat = lambda f: np.concatenate([f(p) for p in parts])  # noqa: E731
+    raw = {k: cat(lambda p: p["raw"][k]) for k in parts[0]["raw"]}
+    n_v1 = cat(lambda p: p["n_v1"])
+    npy = lambda t: t.detach().cpu().numpy().astype(np.float64)  # noqa: E731
+    f32 = lambda a: torch.as_tensor(a, dtype=torch.float32)  # noqa: E731
+    z = {k: (npy(norms[k](f32(v))) if (k in ("g", "e") or not empty) else np.zeros(len(keys))) for k, v in raw.items()}
+    z_v1 = npy(norms["v1"](f32(n_v1))) if not empty else np.zeros(len(keys))
+    lz = {k: (long[k](v) if (k in ("g", "e") or not empty) else np.zeros(len(keys))) for k, v in raw.items()}
+    contrib = {k: te.w[k] * z[k] for k in raw}
+    te._last_crops = pd.concat(crops, ignore_index=True)
+    enc = {k: torch.cat([p["enc"][k] for p in parts]) for k in parts[0]["enc"]}
+    return {"raw": raw, "z": z, "contrib": contrib, "I": sum(contrib.values()), "I_long": sum(te.w[k] * lz[k] for k in raw), "n_v1": n_v1, "n_v1_z": z_v1,
+            "e_max": cat(lambda p: p["e_max"]), "e_glance": cat(lambda p: p["e_glance"]), "n_crop": torch.cat([p["n_crop"] for p in parts]),
+            "rank": torch.cat([p["rank"] for p in parts]), "enc": enc}
 
 
 def run(cfg: dict, persona: str, name: str) -> Path:
@@ -175,7 +216,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
             else:
                 prompt = TASK.format(r_min=r_min, r_max=r_max, n=n_off, history=hist_text(), pos=f"({lat[t]:.2f}, {lon[t]:.2f})", step=step + 1, steps=steps)
                 tl = time.time()
-                reply = ollama(cfg["llm_model"], PERSONAS[persona], prompt, seed * 100_000 + step * 100 + attempts, float(cfg["llm_temperature"]), cfg["llm_url"])
+                reply = ollama(cfg["llm_model"], PERSONAS[persona], prompt, seed * 100_000 + step * 100 + attempts, float(cfg["llm_temperature"]), cfg["llm_url"], cfg.get("llm_keep_alive", 0))
                 area = parse_area(reply, r_min, r_max)
                 llm_file.write(json.dumps({"step": step, "attempt": attempts, "prompt": prompt, "reply": reply, "parsed": area, "sec": time.time() - tl}) + "\n")
                 llm_file.flush()
@@ -206,7 +247,7 @@ def run(cfg: dict, persona: str, name: str) -> Path:
         cl = split_key(np.array(keys, np.int64))[0].astype(np.int64)
         tf = time.time() - ts
         # -- score and choose (argmax) --------------------------------------------------
-        sc = te.score(step, x, keys, set(te.tiles), True)
+        sc = score_chunked(te, step, x, keys, int(cfg.get("score_chunk", 125)))
         I = sc["I"]
         j = int(np.argmax(I))
         k_j, c_j = keys[j], int(cl[j])

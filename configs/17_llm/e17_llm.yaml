@@ -39,3 +39,6 @@ ema_alpha: 0.02
 ema_alpha_long: 0.002
 normalise_latents: true
 ae_width: 1.0
+# memory on the Mac (2026-12-11: scoring 1,000 offers at once took 12 GB, and with Mistral resident the Mac swapped)
+score_chunk: 125            # offers scored per chunk; the running norms see all offers at once, as before (agent/llm_walk.score_chunked)
+llm_keep_alive: 0           # Ollama unloads Mistral after each reply
