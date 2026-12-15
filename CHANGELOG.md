@@ -2,6 +2,26 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-15: experiment 19 built, the wanderer in an embedding world; the pool fetch started
+
+- **What changed.**
+  - `data/landsat1_embed.py` builds the world on Touro (`/Volumes/Touro/MASat/embed/`):
+    - `sample`: 300,000 (cell, date) pairs uniform over the clock world's 31.8 M acquisitions, plus the start tile. That is 300,001 tiles, 222,096 cells, 112,142 scenes and 2,063 night tiles.
+    - `fetch` reads them into a clock-store cache on Touro. The Mac's 28k scene metadata files are copied rather than asked for again.
+    - `glances`, `train` (the eyes' ConvAE on 32 px glances, 20 epochs, CPU, seeded), `embed` (L2-normalised 64-d), `calibrate` (α_min and α_max, the map's grain, shell sizes) and `quirks`.
+  - `agent/embed_walk.py`: the current design's two-eye compass walker, with the drive's radius mapped onto an angle in the map. The offers are 8 tiles drawn from the shell at that angle ± 25 %; latitude and longitude are logged only.
+  - `configs/19_embed/e19_curious.yaml` and `e19_null.yaml` are the e12 current design and its Null, born on 479U_839L. `scripts/e19_run.sh` waits for the fetch, builds the map, waits for the e18 batch, then walks curious and Null for 1,000 steps at seed 0.
+  - Spec in `notes/brief_embedding_navigation.md`; predictions 221–226.
+- **Why this approach.** Moe, 2026-12-15:
+  - prototype on the Mac and store on Touro, because the PC is out of reach;
+  - a map trained on Landsat 1 itself, with no time component;
+  - about 300k random tiles, sampled uniformly over pairs;
+  - the radius rule (not mixed distances);
+  - 1,000 steps and one seed per condition first.
+
+  Set by hand: the glance as the map's view, the map's training, the calibration of α against a real 15 km and 2,000 km step, and the shell rule. Fetching ran at 5.4 tiles/s with 16 workers and 8.2 with 32 (no retries), so 32 were used.
+- **What I expect.** The fetch takes about 8–9 h, alongside e18, whose walks so far show no dropped offers. The map and both walks follow on their own, about 1 h together once e18 is done. Predictions 221–226: geography dissolves, the eye's taste carries over, and the map has basins of the apparatus. Two 20-step smoke walks on a test map (2 epochs on the first 5,301 tiles) checked the code only; the test map was deleted.
+
 ## 2026-12-14: film sketches in `film/sketches/`, renders in `film/renders/`
 
 - **What changed.** Film code is gathered in `film/sketches/`, apart from the experiments: `scripts/film_drive.py` and the WRS wind scripts moved there, and every sketch writes to `film/renders/<sketch>/<run>/` (git-ignored, with `inspiration/`). New sketches, all look tests on dry-run curious `w002` or e14 curious s0:

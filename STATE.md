@@ -1,4 +1,4 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-11, 20:00 (experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-15, 15:10 (experiment 19 built: the wanderer in an embedding world, the pool fetch running on Touro, the map and two walks queued, `notes/brief_embedding_navigation.md`, predictions 221–226; e18 is running and is not covered here; before that, 2026-12-11, 20:00: experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
 
 # Where we are, in thesis terms
 ## RQ1:
@@ -103,6 +103,16 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **By eye:** G4-curious is grey-khaki under fine multicoloured scan lines, with a recurring teal lake with a red rim; G4-null is still more varied, but much stripier than G3-null.
 
 # Decisions taken since the last update, and why
+- **Moe, 2026-12-15 (experiment 19, embedding navigation):**
+  - prototype on the Mac, data on Touro (the PC is out of reach);
+  - the map is trained on Landsat 1 itself, with no time component;
+  - about 300k random tiles, uniform over (cell, date) pairs;
+  - the radius rule (not mixed distances);
+  - 1,000 steps, one seed per condition first.
+- **Mine, within that instruction:**
+  - the map is the eyes' autoencoder on the glance, trained 20 epochs on CPU (reproducible);
+  - α_min and α_max are the map's angles of a real 15 km step (same scene) and a real 2,000 km step (within 9 days);
+  - the offers are drawn from the shell at α ± 25 %.
 - **Moe, 2026-12-11 (experiment 17):**
   - run `notes/brief_landsat_llm.md` as a speed run: coordinates and novelty to the LLM, argmax with live eyes, 50 steps;
   - the artist-curator first, always: artistic results lead;
@@ -147,6 +157,12 @@ What do GANs trained recursively on these paths construct, and do their worlds d
 3. **Open checks of the research note:** the missing ~14k items, the L1GS offset distribution, impulse noise, 6-bit combs.
 
 # Next milestone and its risk
+- **Experiment 19 is queued on the Mac** (`scripts/e19_run.sh`, log `runs/landsat1/e19_run.log`):
+  - the pool fetch to Touro has run since 14:20, about 8–9 h at about 10 tiles/s;
+  - then the map, the embedding and the calibration;
+  - then, once the e18 batch has ended, the curious and the Null walk (about 20 min each).
+  - **Risk:** Touro must stay mounted throughout.
+  - **Then:** the readout against 221–226.
 - **Experiment 17 is done on the Mac** (2026-12-11 19:47); nothing is running there. Ollama keeps `gemma3:4b` (3.4 GB); Mistral was removed. The tile cache sits at its 25 GB cap.
 - **The run is stopped for review** (2026-11-25 20:00). Nothing is running on the GPU.
 - **Risks:**

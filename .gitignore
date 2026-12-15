@@ -28,3 +28,4 @@ film/renders/
 
 # reference images (not ours to distribute)
 inspiration/
+!data/landsat1_embed.py
