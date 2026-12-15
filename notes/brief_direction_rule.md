@@ -7,7 +7,7 @@ Moe, 2026-12-14: a radius rule set by the walker's own history of directions, in
 - **Frame.** Slot k = 0…7 lies at bearing heading + 45° · k (0 forward, 2 right, 4 back, 6 left). Heading = the bearing of arrival of the last move: the great-circle bearing at the current cell, pointing away from the previous cell. (Today's `compass_frame: heading` uses the initial bearing at the previous cell. Change this only under the new mode.)
 - **Distances.** The e14 ladder: eight radii log-spaced from 15 to 2,000 km (15, 30, 60, 120, 245, 490, 990, 2,000 km). Each step offers each radius once. Only their assignment to slots changes.
 - **Habit.** p_k starts at 1/8. After a move into slot c: p ← (1 − α) · p + α · e_c, with α = 0.05 (about 20 moves of memory).
-- **Assignment.** Slots are ranked by p, with ties in random order (stream `compass`).
+- **Assignment.** Slots are ranked by p, with ties in random order (stream `mix`, which also draws the zero order, as in e14).
   - `direction_gain: +1` (reinforce): the highest p gets 15 km, the next 30 km, …, the lowest 2,000 km.
   - `direction_gain: -1` (diminish): the reverse.
   - `direction_gain: 0` (zero): a fresh random permutation each step. This is e14 in the heading frame, the reference for both signs.

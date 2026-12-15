@@ -36,6 +36,16 @@ Newest entry first. Each entry: date, what changed, why this approach, what you 
 - **Why this approach.** Moe, 2026-12-14: novelty controls the fade itself, not a heatmap overlay. Only the grid novelty has a per-crop map; interest, progress and glance novelty are tile-level. Set by hand: the order in time (the walker sees all 16 crops at once and has no gaze), the normalisation within the tile, the soft interpolation, and the timings.
 - **What I expect.** The cut-to-black version shows the map clearly. In the crossfade, neighbouring 15 km tiles look alike, so the order shows less.
 
+## 2026-12-15: experiment 18 built and started, radius by direction (reinforce, diminish, zero)
+
+- **What changed.**
+  - `agent/compass.py`: `Habit` (p over the eight slots relative to the heading, α = 0.05; the ladder assigned by rank) and `final_bearing`.
+  - `agent/walk.py`, `radius_mode: direction` with `direction_gain` (+1, −1, 0) and `direction_alpha`. It needs `compass_frame: heading`, and under it the heading is the bearing of arrival. A move feeds the habit only if the compass was not turned and no fallback was used. The first move has no heading, so it is not counted. Per step, the log carries `dir_slot`, `dir_counted`, `dir_p0–7` (the habit that set this step's radii) and `dir_r0–7`. Other modes are unchanged.
+  - `configs/18_direction/` (six configs, each e14 with three changes) and `scripts/hikes_e18.sh` (24 walks, seed by seed, curious first, cache capped at 25 GB).
+  - Brief: ties and the zero order are drawn from the stream `mix`, not `compass`.
+- **Why this approach.** As in the brief. Two 70-step smoke walks (`smoke_e18_*_s0`, reinforce curious and diminish Null) checked that radii follow the habit's rank on every step after the warm-up (19 of 19 in each).
+- **What I expect.** Predictions 216–220. Seen in the smoke walk and not acted on: in the warm-up, the curious walker's most-taken slot was back (p 0.22). Under `revisit_next`, back is the previous cell at its next acquisition, a new image, not known ground as 217 and 218 assume.
+
 ## 2026-12-14: brief for experiment 18, radius by direction (reinforce and diminish)
 
 - **What changed.** `notes/brief_direction_rule.md` and predictions 216–220 (`notes/06_characters/expectations.md`). No code yet.

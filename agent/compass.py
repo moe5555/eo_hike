@@ -131,3 +131,36 @@ def offers(world, t: int, r_km, theta_deg: float, snap_tol) -> tuple[list[int], 
 def mixed_radii(r_min: float, r_max: float) -> np.ndarray:
     """radius_mode mixed (experiment 14): eight radii log-spaced from r_min to r_max, one per bearing."""
     return r_min * (r_max / r_min) ** (np.arange(N_BEARINGS) / (N_BEARINGS - 1))
+
+
+def final_bearing(lat1, lon1, lat2, lon2):
+    """The bearing of arrival at point 2 coming from point 1 (the great circle continued past point 2), degrees clockwise from north."""
+    return (initial_bearing(lat2, lon2, lat1, lon1) + 180.0) % 360.0
+
+
+class Habit:
+    """radius_mode direction (experiment 18, notes/brief_direction_rule.md): the walker's history of directions relative to its heading.
+
+    p_k, k = 0..7 the slots at heading + 45 k (0 forward, 2 right, 4 back, 6 left), starts at 1/8; after a counted move into slot c,
+    p <- (1 - alpha) p + alpha e_c. assign() gives each slot one radius of the ladder (ascending): gain +1, the highest p the nearest
+    (reinforce); gain -1, the highest p the farthest (diminish); gain 0, a fresh random order (e14 in the heading frame). Ties in p are
+    broken at random."""
+
+    def __init__(self, alpha: float) -> None:
+        self.alpha = float(alpha)
+        self.p = np.full(N_BEARINGS, 1.0 / N_BEARINGS)
+
+    def update(self, slot: int) -> None:
+        e = np.zeros(N_BEARINGS)
+        e[slot] = 1.0
+        self.p = (1.0 - self.alpha) * self.p + self.alpha * e
+
+    def assign(self, ladder: np.ndarray, gain: int, rng: np.random.Generator) -> np.ndarray:
+        ladder = np.sort(np.asarray(ladder, float))
+        if gain == 0:
+            return rng.permutation(ladder)
+        tie = rng.random(N_BEARINGS)
+        order = np.lexsort((tie, -self.p))  # slots from the highest p to the lowest, ties at random
+        r = np.empty(N_BEARINGS)
+        r[order] = ladder if gain > 0 else ladder[::-1]
+        return r

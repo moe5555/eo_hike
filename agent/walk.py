@@ -49,6 +49,7 @@ HELDOUT_N, HELDOUT_SEED = 200, 12345
 # so appending leaves every earlier stream, and every classic walk, unchanged.
 # Experiment 14 appends "mix" (the order of the mixed radii over the bearings): it is drawn only after the warm-up, so walks without
 # radius_mode mixed, and the first drive_warmup steps of a mixed walk, are unchanged.
+# Experiment 18 (radius_mode direction) draws its assignment of the ladder to the slots from "mix" too, after the warm-up.
 RNG_STREAMS = ("start", "neighbours", "offers", "landing", "choice", "init", "crops", "replay", "daydream", "compass", "radius", "time", "mix")
 # "time" (Moe 2026-11-13): the draw that thins the time offer (time_offer_p < 1); appended, so every earlier stream is unchanged
 
@@ -309,10 +310,17 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         # this eye sees it now): x = weighted mean over the eyes of log(n_chosen / median n_heldout); drive_norm raw, so d is its short average
         assert sig != "novelty_abs" or (two and cfg.get("drive_norm") == "raw"), "novelty_abs needs eye grid | two_eye and drive_norm raw"
         mode = cfg.get("radius_mode", "deterministic")
-        assert mode in ("deterministic", "jitter", "mixed"), mode
+        assert mode in ("deterministic", "jitter", "mixed", "direction"), mode
         mixed = mode == "mixed"  # experiment 14: every step one offer at each of eight log-spaced radii; the choice sets the distance
-        assert not (mixed and cfg.get("radius_schedule")), "radius_mode mixed replaces the radius rule; no schedule"
-        mix_r = CP.mixed_radii(r_min, r_max) if mixed else None
+        # experiment 18 (notes/brief_direction_rule.md): the same ladder, assigned to the slots relative to the heading by the walker's
+        # habit; direction_gain +1 reinforce, -1 diminish, 0 a random order. Heading is the bearing of arrival under this mode only.
+        direction = mode == "direction"
+        ladder = mixed or direction  # one radius per bearing
+        assert not (ladder and cfg.get("radius_schedule")), "radius_mode mixed | direction replaces the radius rule; no schedule"
+        mix_r = CP.mixed_radii(r_min, r_max) if ladder else None
+        dir_gain = int(cfg.get("direction_gain", 0))
+        assert dir_gain in (-1, 0, 1), dir_gain
+        habit = CP.Habit(float(cfg.get("direction_alpha", 0.05))) if direction else None
         # the drive's two averages (Stage 1 report, finding 17): default to ema_alpha (the scorer's rate) and ema_alpha_long (the yardstick)
         a_short = float(cfg.get("drive_alpha_short", cfg["ema_alpha"]))
         a_long = float(cfg.get("drive_alpha_long", cfg.get("ema_alpha_long", 0.002)))
@@ -321,6 +329,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         jitter = float(cfg.get("radius_jitter", 0.25)) if cfg.get("radius_mode", "deterministic") == "jitter" else 0.0
         frame = cfg.get("compass_frame", "random")
         assert frame in ("fixed", "random", "heading"), frame
+        assert not direction or frame == "heading", "radius_mode direction needs compass_frame heading"
         persistence = float(cfg.get("persistence", 0.0))
         snap_tol, snap_floor = float(cfg.get("snap_tol", 0.25)), float(cfg.get("snap_floor_km", 7.5))
         offer_stay = bool(cfg.get("offer_stay", False))
@@ -330,13 +339,16 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             schedule = pd.read_csv(sp if sp.is_absolute() else ROOT / sp).radius_km.to_numpy(float)
             assert len(schedule) >= int(cfg["steps"]), f"radius_schedule has {len(schedule)} radii for {cfg['steps']} steps"
         meta["compass"] = {"drive_signal": sig, "drive_alpha_short": a_short, "drive_alpha_long": a_long, "drive_start": drive_start, "r_min": r_min, "r_max": r_max, "delta": delta, "schedule": cfg.get("radius_schedule"),
-                           "radius_mode": mode, "mixed_radii": None if mix_r is None else [round(float(v), 3) for v in mix_r]}
+                           "radius_mode": mode, "mixed_radii": None if mix_r is None else [round(float(v), 3) for v in mix_r],
+                           **({"direction_gain": dir_gain, "direction_alpha": habit.alpha} if direction else {})}
 
         def next_radius(step: int) -> float:
             if schedule is not None:
                 return float(schedule[step])
             if mixed:  # the eight radii in a fresh order over the bearings (after the warm-up: r_min, as every compass walker)
                 return r_min if step <= warm else r_mix.permutation(mix_r)
+            if direction:  # the ladder over the slots by habit (after the warm-up: r_min)
+                return r_min if step <= warm else habit.assign(mix_r, dir_gain, r_mix)
             r = r_min if step <= warm else CP.radius(drive.d, r_min, r_max, delta, dead)
             if jitter and step > warm:
                 r = float(np.clip(r * np.exp(jitter * r_radius.standard_normal()), r_min, r_max))  # lognormal around r, kept in [r_min, r_max]
@@ -350,7 +362,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             return float(r_compass.uniform(0.0, 45.0)) if frame == "random" else float(r_compass.uniform(0.0, 360.0))
 
         def compass_offers(t: int, r: float, theta: float) -> tuple[list[int], dict]:
-            out, info = CP.offers(T.world, t, r, theta, np.maximum(snap_tol, snap_floor / np.asarray(r, float)) if mixed else max(snap_tol, snap_floor / r))
+            out, info = CP.offers(T.world, t, r, theta, np.maximum(snap_tol, snap_floor / np.asarray(r, float)) if ladder else max(snap_tol, snap_floor / r))
             if stack:  # a cell whose acquisitions have all been seen is no longer offered
                 keep = [c for c in out if visits.get(c, 0) < T.store.stack_len(c)]
                 info["exhausted"] = len(out) - len(keep)
@@ -468,7 +480,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
                 "r_now": r_now, "theta_now": theta_now, "visits": visits, "te": te, "drive": drive, "norms": norms, "long_norms": long_norms,
                 "held_log": held_log, "forget_log": forget_log, "land_log": land_log,
                 "rng": {"offer": r_offer, "land": r_land, "choice": r_choice, "compass": r_compass, "radius": r_radius, "time": r_time, "mix": r_mix},
-                "yard": yard,
+                "yard": yard, "habit": habit,
                 "linger": (linger_entry, linger_len, linger_end),
                 "torch_gen": {"crops": gen.get_state(), "replay": gen_replay.get_state(), "daydream": gen_dream.get_state()},
                 "torch_rng": torch.get_rng_state(), "elapsed": time.time() - t0, "meta": meta}
@@ -484,6 +496,7 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         r_offer, r_land, r_choice, r_compass, r_radius = (R["rng"][k] for k in ("offer", "land", "choice", "compass", "radius"))
         r_time = R["rng"].get("time", r_time)
         r_mix = R["rng"].get("mix", r_mix)
+        habit = R.get("habit", habit)
         yard.update(R.get("yard", {}))
         linger_entry, linger_len, linger_end = R.get("linger", (None, None, None))
         gen.set_state(R["torch_gen"]["crops"])
@@ -510,12 +523,13 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
             time_ok = bool(r_time.random() < q_time)
         if compass:
             cands, cinfo = compass_offers(t, r_now, theta_now)
-            n_turn = 0
+            n_turn, fallback = 0, False
             while not cands and n_turn < 20:  # every target dropped (open ocean all round): turn the compass
                 n_turn += 1
                 theta_now = float(r_compass.uniform(0.0, 360.0))
                 cands, cinfo = compass_offers(t, r_now, theta_now)
             if not cands:  # still nothing: the eight indexed cells nearest to this one
+                fallback = True
                 if stack:
                     near = T.world.pool[T.world.tree.query(np.radians([[lat[t], lon[t]]]), k=200)[1][0]]
                     cands = [int(c) for c in near if c != t and visits.get(int(c), 0) < T.store.stack_len(int(c))][:8]
@@ -650,11 +664,11 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
                 cday = T.store.day_of(ka).astype(np.int64)
                 extra.update(image_key=ka, acq_rank=split_key(ka)[1], day=cday, clock_day=np.full(C, clk), offset_days=cday - clk, night=T.store.night_of(ka),
                              q_fill=cq[:, 0], q_cloud=cq[:, 1], q_dropped=cq[:, 2])
-            cslot = ({int(cc): float(r) for cc, r, w in zip(cinfo["cell"], cinfo["r_km"], cinfo["drop"]) if w == ""} if compass and mixed else {})
+            cslot = ({int(cc): float(r) for cc, r, w in zip(cinfo["cell"], cinfo["r_km"], cinfo["drop"]) if w == ""} if compass and ladder else {})
             for c in range(C):
                 cand_log.append({"step": step, "tile_idx": cands[c], "kind": kinds[c], "e": e[c], "n": n[c], "g": g[c], "e_z": ez[c], "n_z": nz[c], "g_z": gz[c], "I": I[c], "p": p[c], "chosen": c == j,
                                  **({"I_long": I_long[c], "bearing": c_bear[c], "cand_km": c_dist[c]} if compass else {}),
-                                 **({"slot_km": cslot.get(int(cands[c]), np.nan)} if compass and mixed else {}),
+                                 **({"slot_km": cslot.get(int(cands[c]), np.nan)} if compass and ladder else {}),
                                  **{k: v[c] for k, v in extra.items()}, **({"image_key": key_of(cands[c]), "acq_rank": visits.get(cands[c], 0)} if stack else {})})
         prev, t = t, cands[j]
         came_from = prev
@@ -676,8 +690,16 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
                 x_drive = {"interest": I[j], "interest_long": I_long[j], "novelty": n[j], "progress": g[j], "surprise": e[j], "novelty_z": nz[j], "progress_z": gz[j]}[sig]
             if step >= drive_start and np.isfinite(x_drive):
                 drive.update(float(x_drive))
+            dir_slot, dir_counted, dir_p = -1, False, None
+            if direction:  # the slot taken, relative to the heading the offers were laid out on; counted only if the compass was not turned
+                dir_p = habit.p.copy()  # the habit that assigned this step's radii
+                hit = [k for k in range(CP.N_BEARINGS) if int(cinfo["cell"][k]) == t and cinfo["drop"][k] == ""]
+                dir_slot = hit[0] if hit else -1
+                dir_counted = dir_slot >= 0 and heading is not None and n_turn == 0 and n_redraw == 0 and not fallback
+                if dir_counted:
+                    habit.update(dir_slot)
             if t != prev:
-                heading = float(CP.initial_bearing(lat[prev], lon[prev], lat[t], lon[t]))
+                heading = float((CP.final_bearing if direction else CP.initial_bearing)(lat[prev], lon[prev], lat[t], lon[t]))
             r_was, theta_was, info_was = r_now, theta_now, cinfo
             if step + 1 < int(cfg["steps"]):
                 r_now, theta_now = next_radius(step + 1), next_theta(heading)
@@ -757,12 +779,15 @@ def run(cfg: dict, name: str, out: Path | None = None, resume: bool = False, sto
         )
         if compass:
             dr = list(info_was["drop"])
-            if mixed:  # the radius of the offer taken (NaN after a fallback offer); the eight radii are in candidates.parquet (slot_km)
+            if ladder:  # the radius of the offer taken (NaN after a fallback offer); the eight radii are in candidates.parquet (slot_km)
                 slot = {int(c): float(r) for c, r, w in zip(info_was["cell"], info_was["r_km"], info_was["drop"]) if w == ""}
                 r_was = slot.get(int(t), np.nan)
             rec.update(r_km=r_was, theta=theta_was, drive_x=float(x_drive), **{f"drive_{k}": v for k, v in drive.state().items() if k != "t"},
                        n_drop_far=dr.count("far"), n_drop_dup=dr.count("dup"), n_drop_self=dr.count("self"), heading=heading if heading is not None else np.nan,
                        **({"n_drop_exhausted": int(info_was.get("exhausted", 0))} if stack else {}))
+            if direction:  # experiment 18: the slot taken (-1 after a fallback), whether it fed the habit, the habit before it, each slot's radius
+                rec.update(dir_slot=dir_slot, dir_counted=dir_counted, **{f"dir_p{k}": float(dir_p[k]) for k in range(CP.N_BEARINGS)},
+                           **{f"dir_r{k}": float(np.broadcast_to(info_was["r_km"], (CP.N_BEARINGS,))[k]) for k in range(CP.N_BEARINGS)})
         if T.name != "regional":
             rec.update(cover=str(idx.cover[t]), fetch_sec=float(fst.get("wait_sec", 0.0)), n_fetch=int(fst.get("n", 0)),
                        n_cache_hit=int(fst.get("cache_hits", 0)), n_dropped=len(fst.get("dropped", [])), n_redraw=n_redraw,
