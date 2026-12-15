@@ -2,6 +2,15 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-15: experiment 18 read out (radius by direction, 24 walks); the tile cache moved to Touro
+
+- **What changed.**
+  - `notes/18_direction/report.md`, tables in `notes/18_direction/results/`. Predictions 216–220 scored.
+  - The batch stopped once at 15:42 with 13 GB free. The cache had stayed at its cap; the space went to swap (about 17 GB, with e19's 32-worker fetch running beside three walkers) and to hourly Time Machine snapshots holding the tiles LRU had evicted. Moe asked to delete the snapshots, then to move the cache to Touro.
+  - `data/landsat1/cache` is now a symlink to `/Volumes/Touro/MASat/landsat1_cache` (24 GB, 93,852 files copied by rsync, then the internal copy deleted). Touro is excluded from Time Machine. `scripts/hikes_e18.sh` caps it at 100 GB. The three cut-off Null seed-2 walks were rerun from scratch; their partial copies are in `runs/landsat1/e18_partial/`.
+- **Why this approach.** The readouts are the ones the brief stated. Two post-hoc tables (novelty by direction, back moves and A–B–A shuttles) were added to explain the backward habit. The cache holds no state, so moving it changes no walk.
+- **What I expect.** The rule shows only through the curious walker's taste for near offers, as a weak habit of direction (finding 1, a lead for reinforce above zero) that points back (finding 2). The walks look like e14's (finding 3). Whether to keep the rule is Moe's decision. Reads from Touro are about 20–25 % slower while e19 writes there.
+
 ## 2026-12-15: experiment 19 built, the wanderer in an embedding world; the pool fetch started
 
 - **What changed.**

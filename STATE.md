@@ -1,4 +1,4 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-15, 15:10 (experiment 19 built: the wanderer in an embedding world, the pool fetch running on Touro, the map and two walks queued, `notes/brief_embedding_navigation.md`, predictions 221–226; e18 is running and is not covered here; before that, 2026-12-11, 20:00: experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-15, 21:45 (experiment 18 read out: radius by direction, reinforce / diminish / zero, 24 walks, 216–220 scored, `notes/18_direction/report.md`; the tile cache moved to Touro; before that, 2026-12-15, 15:10: experiment 19 built: the wanderer in an embedding world, the pool fetch running on Touro, the map and two walks queued, `notes/brief_embedding_navigation.md`, predictions 221–226; before that, 2026-12-11, 20:00: experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
 
 # Where we are, in thesis terms
 ## RQ1:
@@ -57,6 +57,14 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - **The Null's most striking sheets are the apparatus by place:** Falklands scan lines over cloud, Antarctic pastel stripes, each a random pick.
   - 211 and 212 wrong by the letter (direction right); 213, 214 and 215 wrong; 207 right; 210 right for cloud, stripes 3 of 4. The persona comparison (195–206) was dropped by Moe and not tested.
 
+- **Experiment 18, radius by direction** (`notes/18_direction/report.md`; e12 mission world, 1,000 steps, 4 seeds per condition). The e14 ladder (15–2,000 km) is assigned to directions relative to the heading by the walker's habit: reinforce (most-taken nearest), diminish (most-taken farthest), zero (random).
+  - **The rule shows only through the curious walker's taste for near offers, as a weak habit of direction** (repeat share reinforce 0.15–0.18 > zero 0.10–0.15 > diminish 0.08–0.10, 4 of 4 each way; the Null 0.12–0.15 everywhere). Reinforce above zero was stated: a lead, with a thin margin in one seed.
+  - **The habit points back** (3 of 4): short turn-arounds at 15 km, not returns to the previous cell, and not explained by novelty by direction. In this world a step back shows the next acquisition.
+  - **The walks look like e14's:** near share, places and straightness do not separate the rules. A negative result for "reinforce draws lines, diminish draws circles".
+  - **Post hoc:** reinforce keeps the curious walker nearer home (reach 6,200–10,300 km against 11,800–16,300 under diminish); its moves lean slightly along the descending track (10 of 12 pairs above the Null).
+  - **The Null is blind to the rule.**
+  - 216 partly right; 217, 218 and 220 wrong (220 with the opposite sign); 219 right.
+
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
 
@@ -103,6 +111,11 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **By eye:** G4-curious is grey-khaki under fine multicoloured scan lines, with a recurring teal lake with a red rim; G4-null is still more varied, but much stripier than G3-null.
 
 # Decisions taken since the last update, and why
+- **Moe, 2026-12-14/15 (experiment 18):** a third radius rule, set by the walker's history of directions, in two signs, with directions relative to the heading; run the brief. On 2026-12-15, after the batch stopped on low disk: delete the Time Machine local snapshots, then move the tile cache to Touro.
+- **Mine, within that instruction:**
+  - the e14 ladder assigned by rank of habit (α = 0.05), so every step offers the same distances and a zero condition in the same frame is the reference;
+  - the heading is the bearing of arrival under this rule only;
+  - the cache is a symlink (`data/landsat1/cache` → `/Volumes/Touro/MASat/landsat1_cache`), capped at 100 GB.
 - **Moe, 2026-12-15 (experiment 19, embedding navigation):**
   - prototype on the Mac, data on Touro (the PC is out of reach);
   - the map is trained on Landsat 1 itself, with no time component;
@@ -135,6 +148,7 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **chroma_y added next to row roughness, post hoc (2026-11-21):** the old statistic was blind to what the images show. Predictions stated on row roughness are still scored on it.
 
 # Waiting for Moe
+- **Radius by direction (e18): keep it as a premise?** It is weak: it acts only through the curious walker's taste for near offers, and the walks look like e14's. A stronger habit (a longer memory, or only the nearest rung by habit) would be tuning after seeing the walks and would need a new stated test. Post-hoc hints for seeds 4–7: diminish below zero in repeats, reinforce shortening reach, leaning along the track.
 - **"The LLM picks the place, the wanderer picks the image": a premise to keep?** The eye's taste is clean against an area-matched Null, but "where" is Gemma's canon. If it continues: log Gemma's replies and replay them to the Null (isolates the eye, loses the loop), or more steps.
 - **Mixed-distance offers as a premise of the wanderer?** It is the first design where the curious walker's movement differs from the Null's. If yes:
   - a stated test on seeds 4–7 of the interest-to-distance coupling and of the current design's longer places;
@@ -163,7 +177,8 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - then, once the e18 batch has ended, the curious and the Null walk (about 20 min each).
   - **Risk:** Touro must stay mounted throughout.
   - **Then:** the readout against 221–226.
-- **Experiment 17 is done on the Mac** (2026-12-11 19:47); nothing is running there. Ollama keeps `gemma3:4b` (3.4 GB); Mistral was removed. The tile cache sits at its 25 GB cap.
+- **Experiment 18 is done on the Mac** (2026-12-15 21:06). Ollama keeps `gemma3:4b` (3.4 GB).
+- **The tile cache is on Touro** (since 2026-12-15 17:20): `data/landsat1/cache` is a symlink to `/Volumes/Touro/MASat/landsat1_cache` (about 25 GB). **Every Landsat 1 walk on the Mac now needs Touro mounted**; without it the symlink dangles and fetching fails. Reads are about 20–25 % slower than from the internal disk while e19 writes to Touro. Batch scripts other than `hikes_e18.sh` still cap the cache at 15–25 GB; raise their `CAP_GB` if they are rerun.
 - **The run is stopped for review** (2026-11-25 20:00). Nothing is running on the GPU.
 - **Risks:**
   - **The PC is not sorted yet.** After a pull, the pipeline and every G-script look for `runs/landsat1/g1/` and so on. Run `scripts/sort_runs.py` there (dry run first, then `--apply`) before anything else.

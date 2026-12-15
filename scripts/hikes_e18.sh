@@ -6,13 +6,14 @@
 #     scripts/hikes_e18.sh start    # detached, keeps the Mac awake, log in runs/landsat1/hikes_e18.log, one log per walk in runs/landsat1/e18_logs/
 #     scripts/hikes_e18.sh stop
 #
-# As scripts/hikes_e18.sh: three walkers side by side, finished walks are not repeated, a watchdog stops the batch on low disk or
-# .git growth, and the tile cache is capped (LRU, data/cache_cap.py) at the 25 GB it already holds.
+# As scripts/hikes_e14.sh: three walkers side by side, finished walks are not repeated, a watchdog stops the batch on low disk or
+# .git growth, and the tile cache is capped (LRU, data/cache_cap.py) at 100 GB. Since 2026-12-15 the cache is on Touro
+# (data/landsat1/cache is a symlink to /Volumes/Touro/MASat/landsat1_cache), excluded from Time Machine.
 cd "$(dirname "$0")/.."
 export OMP_NUM_THREADS=3 MKL_NUM_THREADS=3
 MIN_FREE_GB=15
 MAX_GIT_GROWTH_MB=1000
-CAP_GB=25
+CAP_GB=100
 PIDFILE=runs/landsat1/e18_batch.pgid
 LOG=runs/landsat1/hikes_e18.log
 
