@@ -22,3 +22,9 @@ third_party/
 
 # path packages (generation 1: ~540 MB; manifests and checksums are copied to notes/gen1/packages/)
 paths/
+
+# film sketches: renders stay out of git (code in film/sketches/)
+film/renders/
+
+# reference images (not ours to distribute)
+inspiration/

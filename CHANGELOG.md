@@ -2,6 +2,40 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-14: film sketches in `film/sketches/`, renders in `film/renders/`
+
+- **What changed.** Film code is gathered in `film/sketches/`, apart from the experiments: `scripts/film_drive.py` and the WRS wind scripts moved there, and every sketch writes to `film/renders/<sketch>/<run>/` (git-ignored, with `inspiration/`). New sketches, all look tests on dry-run curious `w002` or e14 curious s0:
+  - `options_view.py`, `options_pick.py`, `options_lines.py`: the current tile with its eight compass offers and the time offer, the pick as a camera move, and the offers as horizontal lines only;
+  - `still_4k.py`: a 4K still of one pass at the archive's own 60 m pixels;
+  - `walk_4k.py`, `walk_4k_offers.py`, `walk_4k_space.py`: a stretch of a walk in 4K at 60 m, the walker's tile lit inside its dimmed scene, then with the offers on a ring at their true bearing, then the plane tilted and turning in space.
+- **Why this approach.** Sketches for the film are not experiments: they read the logs and change nothing in the walker. Renders are large and stay outside git. Set by hand: every layout, timing and motion.
+- **What I expect.** Nothing to score.
+
+## 2026-12-14: fade and buzz together, a sketch
+
+- **What changed.** `film/sketches/fade_buzz.py` combines the two sketches below: the novelty crossfade, with both images' scan lines buzzing throughout. Dry-run curious `w002`, steps 1000–1004, 32 s, in `film/renders/`.
+- **Why this approach.** Moe, 2026-12-14, a combination clip. Each image keeps its own lines and noise while it dissolves in or out. Set by hand: everything both sketches set.
+- **What I expect.** A look test only. With 15 km steps, consecutive tiles share line colours and slope, so the hand-over reads more through the ground than through the lines.
+- **Added the same day: `--look bloom`** (Moe: "less pixelated, edges fuzzy and lit up, like Begotten"). The image is enlarged ×3 (768 px) on a 1024 px frame. Toward the frame's edge it softens, its own light spills into the margin as a flickering glow, highlights bloom, and mono grain is added. All of this is display only, applied after the image is made.
+
+## 2026-12-14: artefact buzz, a sketch: the scan lines animated, the rest of the image still (an experiment, not the film)
+
+- **What changed.** `film/sketches/artefact_buzz.py` splits the walker's 256 px view into a base (the vertical 5 px median) and a residual (the lines), weighted softly by how far each pixel deviates. Each scan line is the unit: the tile's line slope is found per tile and every pixel is given its native line. Only the weighted residual moves, in four animations:
+  - **buzz:** gain flicker per line;
+  - **hue:** each line's colour rotates around grey;
+  - **crawl:** the dashes slide along their line;
+  - **sweep:** a west-to-east front makes the lines flare, after the MSS mirror.
+  
+  The prototype covers dry-run curious `w002`, steps 1000, 1296 and 1535 (one tile with distinct lines, two of the stripiest), in `film/renders/` (git-ignored).
+- **Why this approach.** Moe, 2026-12-14: the lines buzzing, for the film. Moving only the residual keeps every other pixel as stored, and the identity transform gives back the view exactly. Per-blob tracks were tried first: on heavily striped tiles they merged into one blob, so every line moved in unison. The mask is the film's, measured on the rendered view, not the quirk measure of the logs. Set by hand: all of it except the tiles.
+- **What I expect.** It reads best on tiles with distinct lines. On the stripiest tiles the residual also catches real texture, so some ground moves with the lines.
+
+## 2026-12-14: novelty fade, a sketch: images fade in by their own novelty map (an experiment, not the film)
+
+- **What changed.** `film/sketches/novelty_fade.py` renders a stretch of a walk as an mp4. Each image appears pixel by pixel, in the order of the grid eye's logged crop novelty at that step (`crops.parquet`, 4 × 4, normalised within the tile): the most novel crop first, the least novel last. There are two modes: a cut to black between images, and a crossfade where the next image dissolves over the last one in its own order. The prototype covers dry-run curious `w002`, steps 1000–1009, in `film/renders/` (git-ignored).
+- **Why this approach.** Moe, 2026-12-14: novelty controls the fade itself, not a heatmap overlay. Only the grid novelty has a per-crop map; interest, progress and glance novelty are tile-level. Set by hand: the order in time (the walker sees all 16 crops at once and has no gaze), the normalisation within the tile, the soft interpolation, and the timings.
+- **What I expect.** The cut-to-black version shows the map clearly. In the crossfade, neighbouring 15 km tiles look alike, so the order shows less.
+
 ## 2026-12-14: brief for experiment 18, radius by direction (reinforce and diminish)
 
 - **What changed.** `notes/brief_direction_rule.md` and predictions 216–220 (`notes/06_characters/expectations.md`). No code yet.
@@ -53,6 +87,18 @@ Newest entry first. Each entry: date, what changed, why this approach, what you 
   - **Memory fix after the first launch.** Scoring 1,000 offers at once took the walker to 12 GB on the 17 GB Mac, and with Mistral resident (4.7 GB) the machine swapped. The offers are now scored in chunks of 125 (`score_chunked`), with the running norms applied once to the whole set, so the choice is unchanged (tested: interest within 0.0005, same argmax). Ollama unloads Mistral after each reply (`llm_keep_alive: 0`). The walker now peaks at about 3.7 GB. The curator's seed-0 walk was restarted from step 0.
 - **Why this approach.** Moe's decisions of 2026-12-11: coordinates and novelty to the LLM, argmax with live eyes, the random and neutral controls, 50 steps and 2 seeds as a speed run. Set by hand: the prompts, the feedback, the LLM's temperature (0.7), 1,000 offers, argmax, the clamp, the length. An LLM with a persona is a task by definition: this is the contrast to intrinsic motivation, not a new wanderer.
 - **What I expect.** Predictions 195–201 (`notes/06_characters/expectations.md`). Chiefly: argmax over 1,000 lands on the apparatus (fill, cloud, night), and the lens changes where the wanderer goes but not what it takes. Two seeds: hints only. Fetching, not the LLM, sets the pace: about 12.6 cells/s, so roughly 80 s a step and 10–12 h for all ten walks.
+
+## 2026-12-10: WRS wind, a sketch film of one walk on the WRS-1 grid (an experiment, not the film)
+
+- **What changed.**
+  - `analysis/landsat1/wrs_wind_prep.py` writes the nir08 grey of every image of a walk beside the run (`<run>/wrs_wind/greys.npz`). The grey is the one view's nir08 channel: its tone, its stretch, fill black. 2,417 of w002's 2,443 tiles had been evicted by the cache cap and were fetched again.
+  - `analysis/landsat1/wrs_wind.py` renders `runs/landsat1/dryrun/curious/w002/wrs_wind/wrs_wind.mp4`: 30 s, 1920 × 1080, greys only.
+    - **The coordinates.** WRS-1 in plate carrée, after `inspiration/Fig2.04`, built from the archive's own scenes rather than a reference grid: a dot at each day path/row centre (descending rows 1–125), and every fifth path and row dashed and numbered.
+    - **The wind.** The path dashes march along the descending track, and the grid sways in a smooth divergence-free field. Streaks ride the field, and the walker's head stirs it.
+    - **The walker.** Its path as a line, with moves over 300 km dotted and waits as rings. At each step a 44 px tile appears, drawn as a line screen after Hugh Scott-Douglas. It drifts with the wind, holds for 0.6 s and dissolves over 2 s. Labels show lat, lon, the tile's date and n.
+- **Why this approach.** Moe asked for a visualisation of the path on WRS-1 (2026-12-10). The pace is constant ("monotemporal") for now; timing by date gap comes later. Set by hand: the grey levels of the line screen, the wind field, the drift, the pace (100 steps/s) and n = (w_glance z_glance + w_grid z_grid) / (w_glance + w_grid), which leaves learning progress out.
+- **What I expect.** Nothing to score: a viewing experiment.
+- **Moved 2026-12-14** to `film/sketches/wrs_wind_prep.py` and `film/sketches/wrs_wind.py`; greys and film now go to `film/renders/wrs_wind/<run>/`.
 
 ## 2026-12-10: the walker's memory space in the viewer (`log_space`), and one walk re-run with it
 

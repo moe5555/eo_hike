@@ -8,7 +8,7 @@ extreme peaks of I from squashing all other steps into one duration.
 Each tile is rendered through the walker's one view (data.landsat1_store.render: CIR, tone, fixed stretch, bilinear) to
 the frame height, centred on a black 1920 x 1080 frame. Hard cuts; a wait or a return shows the same place again.
 
-    .venv/bin/python scripts/film_drive.py runs/landsat1/dryrun/curious/w002
+    .venv/bin/python film/sketches/film_drive.py runs/landsat1/dryrun/curious/w002
 """
 import argparse
 import json
@@ -22,7 +22,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from film.sketches import renders  # noqa: E402
 from data.landsat1_store import Landsat1ClockStore, render  # noqa: E402
 
 
@@ -53,7 +54,7 @@ def main() -> None:
 
     s = pd.read_parquet(a.run / "steps.parquet", columns=["step", "image_key", a.signal, "clock"]).sort_values("step")
     n_hold = holds(s[a.signal].to_numpy(float), a.fast, a.slow, a.long_for)
-    out = a.out or a.run / "film" / f"drive_{a.signal}_long-{a.long_for}_{a.fast}-{a.slow}f.mp4"
+    out = a.out or renders("drive", a.run) / f"drive_{a.signal}_long-{a.long_for}_{a.fast}-{a.slow}f.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
     stills = out.parent / f"_stills_{out.stem}"
     stills.mkdir(exist_ok=True)
