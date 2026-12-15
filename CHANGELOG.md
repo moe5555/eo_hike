@@ -2,6 +2,12 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-14: brief for experiment 18, radius by direction (reinforce and diminish)
+
+- **What changed.** `notes/brief_direction_rule.md` and predictions 216–220 (`notes/06_characters/expectations.md`). No code yet.
+- **Why this approach.** Moe, 2026-12-14: a radius rule set by the walker's history of directions, relative to its heading. It reuses the e14 ladder, so every step offers the same eight distances and only their assignment to directions changes. A zero-gain condition in the same heading frame is the reference for both signs.
+- **What I expect.** Reinforce turns the curious walker's taste for near, novel ground into a forward habit; diminish pushes it outward. The Null should be blind to the rule (216–219). Track alignment is a low-confidence guess (220).
+
 ## 2026-12-11: experiment 17 read out, curious against Null with Gemma held fixed (4 seeds each)
 
 - **What changed.** No code in the walker. `analysis/e17/compare.py` (the per-walk readout) and `notes/17_llm/report.md`. Predictions 211–215 scored, plus 195, 207 and 210 where the walks bear on them.
