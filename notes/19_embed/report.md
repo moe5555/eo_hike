@@ -1,4 +1,4 @@
-# Experiment 19: the wanderer in an embedding world — report (2026-12-16; seeds 1–3 added 13:40)
+# Experiment 19: the wanderer in an embedding world — report (2026-12-16; seeds 1–3 added 13:04)
 
 Decision: Moe, 2026-12-15 (an embedding compass on Landsat 1 itself, no time; about 300k random tiles; the radius rule; 1,000 steps, one seed per condition first). Brief: `notes/brief_embedding_navigation.md`. Predictions 221–226: `notes/06_characters/expectations.md`, stated before the map was built (`6bb67c4`). Code: `data/landsat1_embed.py`, `agent/embed_walk.py`, `configs/19_embed/`, `scripts/e19_run.sh`. Readout: `analysis/e19_embed/readout.py`; post hoc: `analysis/e19_embed/posthoc.py`; sheets: `analysis/e19_embed/sheets.py`. Tables: `results/walks.csv`, `taste.csv`, `runs.csv`, `pool.json`, `posthoc.json`.
 
@@ -17,7 +17,7 @@ Sheets (by eye; git-ignored with the runs):
 - `runs/landsat1/e19_null_s0/taken.jpg`
 - `runs/landsat1/e19_pool_random.jpg`
 
-## Seeds 1–3 (added 2026-12-16, 13:40)
+## Seeds 1–3 (added 2026-12-16, 13:04)
 
 Moe, 2026-12-16: run seeds 1–3 for both conditions. Same world, map, calibration and configs. Tag `e19-seeds-start` (`6cbb9b4`); batch `scripts/e19_seeds.sh`, 10:53–12:54, paused about 45 min for a Zoom call, with no walk lost. Predictions 227–231 were stated after seed 0 and before any of these walks (`5c2a7e0`). They are scored on seeds 1–3 alone; seed 0 is shown beside them.
 
