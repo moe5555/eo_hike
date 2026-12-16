@@ -2,6 +2,19 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-16: film sketches "rhyme chains" and "quad pace", from the e19 walks
+
+- **What changed.**
+  - `film/sketches/rhyme_chains.py` (Moe: "make a film of the rhyme chains"). A 4K film of an embedding walk. Left: the tile, 7 × nearest neighbour; at every step it dissolves into the tile taken. Right: the planet drawn only by the archive, where the step's great circle is drawn during the dissolve. The chain's earlier threads stay as embers, and a strip of the chain's tiles grows below.
+    - A chain is 24 consecutive steps. By default the 6 windows with the highest summed rhyme strength (km / degrees in the map, the book's measure), in walk order; `--chains` picks them by hand.
+    - Renders: curious seed 2 (4:12) and argmax seed 1.
+  - `film/sketches/quad_pace.py` (Moe: "4 of the walks side-by-side, in a square… the argmax ones… some meaningful value of the walker to drive how fast the clips change"). The four e19b argmax walks in a 2 × 2 square (2160 px), every tile of all 1,000 steps, with hard cuts.
+    - Each tile is held according to the walker's drive at that step (`drive_d`, the value the radius rule turns into the angle of the next offers): by its rank among all four walks' steps, 0.08–0.8 s on a log scale. The first 70 steps, before the drive starts, are a steady 0.25 s beat.
+    - The walks keep their own clocks, and a finished walk fades. On screen: seed 0 4:00, seed 1 5:48, seed 2 5:33, seed 3 5:14.
+  - The renders are copied to Touro (`/Volumes/Touro/MASat/film/renders/`, with the rest of `film/renders/`).
+- **Why this approach.** The dissolve is the rhyme: two tiles the map holds near turn into each other, while the thread shows how far apart the planet puts them. For the pace, the drive is the walker's own measure of being held: it already decides on the planet how close the next offers are, so on screen it decides how long a tile stays. Set by hand: the layouts, the timings, the strength measure, K and N, the drive as the pace and its range. Emerged: the order of tiles, and the drive step by step (so each walk's rhythm and length on screen).
+- **What I expect.** Nothing to score; display only. Visible: the band walk (seed 1) is the slowest and seed 0, the most bored, the quickest.
+
 ## 2026-12-16: experiment 19b, the curious wanderer without chance (argmax), read out; film sketch "rhymes" and the archive's Earth by year
 
 - **What changed.**
