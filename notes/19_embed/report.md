@@ -1,4 +1,4 @@
-# Experiment 19: the wanderer in an embedding world — report (2026-12-16)
+# Experiment 19: the wanderer in an embedding world — report (2026-12-16; seeds 1–3 added 13:40)
 
 Decision: Moe, 2026-12-15 (an embedding compass on Landsat 1 itself, no time; about 300k random tiles; the radius rule; 1,000 steps, one seed per condition first). Brief: `notes/brief_embedding_navigation.md`. Predictions 221–226: `notes/06_characters/expectations.md`, stated before the map was built (`6bb67c4`). Code: `data/landsat1_embed.py`, `agent/embed_walk.py`, `configs/19_embed/`, `scripts/e19_run.sh`. Readout: `analysis/e19_embed/readout.py`; post hoc: `analysis/e19_embed/posthoc.py`; sheets: `analysis/e19_embed/sheets.py`. Tables: `results/walks.csv`, `taste.csv`, `runs.csv`, `pool.json`, `posthoc.json`.
 
@@ -17,7 +17,87 @@ Sheets (by eye; git-ignored with the runs):
 - `runs/landsat1/e19_null_s0/taken.jpg`
 - `runs/landsat1/e19_pool_random.jpg`
 
-## Short version
+## Seeds 1–3 (added 2026-12-16, 13:40)
+
+Moe, 2026-12-16: run seeds 1–3 for both conditions. Same world, map, calibration and configs. Tag `e19-seeds-start` (`6cbb9b4`); batch `scripts/e19_seeds.sh`, 10:53–12:54, paused about 45 min for a Zoom call, with no walk lost. Predictions 227–231 were stated after seed 0 and before any of these walks (`5c2a7e0`). They are scored on seeds 1–3 alone; seed 0 is shown beside them.
+
+Sheets: `runs/landsat1/e19_{curious,null}_s{1,2,3}/taken.jpg`.
+
+### Short version, four seeds
+
+- **Held in every walk: both walkers stay out of cloud and snow.**
+  - Tiles more than half cloud: curious 0.001–0.036, Null 0.004–0.090, against the pool's 0.35. Quirky tiles 0.12–0.20 against 0.49.
+  - The map's split and the shell's reach do this, in the Null too (227 right).
+- **Held: the curious walker settles** (a lead for the share, 4 of 4).
+  - It spends 0.87–0.97 of its steps at α_min, the Null 0.54–0.79.
+  - Its mean run at α_min is longer in 4 of 4 pairs (32–154 steps against 12–29), but the median is longer in only 3 of 4.
+  - It takes the best offer on 0.64–0.71 of steps (231 right, 4 of 4).
+- **Not held: the glance dominance was seed 0's alone.**
+  - In seeds 1–3, the curious walker's interest at the choice is glance 0.37–0.41, grid 0.36–0.42 and progress 0.21–0.24. That is close to the Null's and to the planet's (230 wrong).
+- **Not held: boredom is not the only bridge.**
+  - Curious seed 2 took 34 cloudy tiles, three quarters of them at α_min (228 wrong).
+  - It reached the bright half through the 1977 band. A 32-step stay among band tiles (steps 851–882) turned green, then cyan, then white, then into snow and cloud at α_min (steps 891–927). It left when bored (steps 928–966, up to 44°).
+- **Post hoc, from the sheets: the curious walker dwells in the 1977 band; the Null passes through.**
+  - The band is the uncalibrated green band, tiles from April 1977 on, olive and yellow in the view. It is not counted as "quirky" by the stated definition.
+  - In seeds 1–3, the curious walker takes 95–97 % of its band tiles at α_min, in stays of 10–42 steps: 13 such stays against 4 for the Null. The Null takes 32–55 % of its band tiles at α_min.
+  - The band's share of the walk is not consistently higher: curious 0.005 / 0.064 / 0.158 / 0.120, Null 0.020 / 0.066 / 0.038 / 0.032, against the pool's 0.061 (curious above in 2 of 4).
+  - A hint at most; a stated test would need seeds 4–7.
+- **Predictions:**
+  - 227: right;
+  - 228: wrong;
+  - 229: partly right (α_min share 3 of 3; median run 2 of 3);
+  - 230: wrong (the curious part);
+  - 231: right.
+
+### Per walk, seeds 0–3 (steps 51–999 unless named; s0 / s1 / s2 / s3)
+
+| | curious | Null |
+|---|---|---|
+| quirky share (all steps) | 0.12 / 0.12 / 0.20 / 0.14 | 0.17 / 0.17 / 0.20 / 0.13 |
+| cloud > 0.5 share | 0.011 / 0.001 / 0.036 / 0.004 | 0.044 / 0.026 / 0.090 / 0.004 |
+| cloud > 0.5 tiles: count / share above α_min | 10 / 1.00; 1 / 0; 34 / **0.26**; 4 / 0.50 | 42 / 1.00; 25 / 0.96; 85 / 1.00; 4 / 1.00 |
+| steps at α_min | **0.87 / 0.97 / 0.89 / 0.88** | 0.65 / 0.54 / 0.60 / 0.79 |
+| run at α_min: median | 18 / 38.5 / 6 / 3.5 | 6 / 2 / 4 / 7.5 |
+| run at α_min: mean | 48 / 154 / 53 / 32 | 22 / 12 / 20 / 29 |
+| run at α_min: longest | 329 / 713 / 308 / 408 | 186 / 100 / 206 / 351 |
+| interest at the choice: glance | 0.63 / 0.37 / 0.40 / 0.41 | 0.37 / 0.42 / 0.35 / 0.35 |
+| interest at the choice: grid | 0.33 / 0.42 / 0.36 / 0.38 | 0.40 / 0.38 / 0.38 / 0.38 |
+| interest at the choice: progress | 0.04 / 0.21 / 0.24 / 0.22 | 0.23 / 0.20 / 0.27 / 0.27 |
+| best offer taken | **0.64 / 0.71 / 0.67 / 0.71** | 0.12 / 0.13 / 0.13 / 0.13 |
+| km per step, median | 4,678 / 3,530 / 3,790 / 3,502 | 4,591 / 4,626 / 4,838 / 5,655 |
+| date gap per step, median (days) | 463 / 415 / 365 / 393 | 495 / 491 / 456 / 442 |
+| 1977 band share (pool 0.061) | 0.005 / 0.064 / 0.158 / 0.120 | 0.020 / 0.066 / 0.038 / 0.032 |
+| band tiles taken at α_min | 0.60 / 0.95 / 0.95 / 0.97 | 0.20 / 0.55 / 0.32 / 0.34 |
+| band stays of 10+ steps | 0 / 3 / 6 / 4 | 0 / 2 / 1 / 1 |
+| night share ÷ pool's | 1.5 / 2.2 / 3.8 / 2.9 | 1.5 / 1.7 / 1.0 / 2.3 |
+| chosen − offered cloud | +0.003 / +0.002 / +0.003 / +0.003 | +0.003 / +0.002 / +0.005 / −0.002 |
+
+Post hoc, not stated:
+- The curious walker's steps are shorter on the ground in 3 of 4 pairs, and join closer dates in 4 of 4 (365–463 against 442–495 days).
+- It takes night tiles at 1.5–3.8 × the pool's share.
+
+### Findings, four seeds
+
+1. **The map's split confines both walkers** (227, 4 of 4 walks per condition). Set by hand: the glance map and the shell rule. Emerged: the split, and that no walk lives in the cloud and snow half for long. *RQ2 (the apparatus); chapters 6 and 7.*
+2. **The curious walker settles in the map and chooses decisively** (a lead, 4 of 4 for both the α_min share and the best offer taken). In the map, near offers stay interesting enough to hold its drive almost all the time. The Null is bored a third to a half of the time. *RQ2 (movement readouts); chapters 7 and 8.*
+3. **The 1977 band is a basin the curious walker stays in** (post hoc; seeds 1–3; the share alone is not consistent).
+   - The uncalibrated green band is the apparatus' own region of the map, next to the dark half. The curious walker enters it at α_min and stays 10–42 steps; the Null passes through when bored.
+   - In seed 2 the band is also the curious walker's way into snow and cloud.
+   - This is prediction 223's "basin of the apparatus", in a form it did not name.
+   - *RQ2 (the apparatus against the terrain); chapters 6 and 7.*
+4. **Seed 0 was not typical.** Its glance-dominated interest (0.63, progress 0.04), its long excursion by boredom and its near-absence of band tiles did not recur. Seed 0's findings 3 (in part) and 4 are withdrawn. *Method.*
+
+### Against the predictions 227–231 (seeds 1–3)
+
+- **227 right.** Quirky share is below 0.25 in all six walks (0.12–0.20). Cloud > 0.5 is below 0.10 in all six (0.001–0.090; the Null's seed 2 is closest).
+- **228 wrong.** Of the three walks with 10 or more cloudy tiles, the Null's seeds 1 and 2 took 0.96 and 1.00 of them above α_min. Curious seed 2 took only 0.26 above α_min. Why: it walked into the bright half at α_min through the 1977 band, which borders both halves.
+- **229 partly right.** α_min share curious > Null in 3 of 3 (0.97 / 0.89 / 0.88 against 0.54 / 0.60 / 0.79). Median run curious > Null in 2 of 3: seed 3 is 3.5 against 7.5, though its mean (32 against 29) and longest (408 against 351) are higher.
+- **230 wrong.** The curious glance share is 0.37 / 0.40 / 0.41 (stated > 0.5) and progress 0.21 / 0.24 / 0.22 (stated < 0.10). The Null part holds (0.42 / 0.35 / 0.35 < 0.45). Why: the prediction generalised from one seed.
+- **231 right.** Best offer taken 0.71 / 0.67 / 0.71 (> 0.4).
+
+## Seed 0 (first round)
+
+### Short version
 
 - **The map has two halves, and both walks stay in the dark one.**
   - The pool is half bright: cloud, snow, ice and the yellow 1977 band. Both walks are dark red, grey and blue land and water.
@@ -43,9 +123,9 @@ Sheets (by eye; git-ignored with the runs):
   - 225: right;
   - 226: right.
 
-## Tables
+### Tables
 
-### Per walk (steps 51–999 unless named)
+#### Per walk (steps 51–999 unless named)
 
 | | curious | Null | pool / random |
 |---|---|---|---|
@@ -72,7 +152,7 @@ Sheets (by eye; git-ignored with the runs):
 
 Quirky (prediction 223) means fill > 0.5, cloud > 0.5, night, or stripe > 0.05 in a seen band. In the pool: cloud > 0.5 is 0.35, stripe > 0.05 is 0.27, fill > 0.5 is 0.003, and night is 0.007.
 
-### The eye's taste (chosen minus mean offered, steps 51–999)
+#### The eye's taste (chosen minus mean offered, steps 51–999)
 
 | | curious | Null |
 |---|---|---|
@@ -81,7 +161,7 @@ Quirky (prediction 223) means fill > 0.5, cloud > 0.5, night, or stripe > 0.05 i
 | stripe (max of seen bands) | 0.018 / 0.019 / −0.001 | 0.025 / 0.025 / 0.000 |
 | night | 0.008 / 0.010 / −0.001 | 0.009 / 0.011 / −0.002 |
 
-### Interest at the choice (mean shares, steps 51–999)
+#### Interest at the choice (mean shares, steps 51–999)
 
 | | glance | grid | progress |
 |---|---|---|---|
@@ -95,7 +175,7 @@ Quirky (prediction 223) means fill > 0.5, cloud > 0.5, night, or stripe > 0.05 i
 
 For the curious walk the "top quarter of α" is the steps above α_min: its 75th percentile is α_min itself.
 
-### The map's two halves (post hoc, `results/posthoc.json`)
+#### The map's two halves (post hoc, `results/posthoc.json`)
 
 | | cloudy share of the shell at α_min | at α_max |
 |---|---|---|
@@ -113,7 +193,7 @@ For the curious walk the "top quarter of α" is the steps above α_min: its 75th
   - > 0.75: 41,200.
 - Partly cloudy tiles have no neighbours at 17–28° and are reached at α_min only by top-up. Very cloudy tiles have the largest shells, so a uniform walk on the shell would visit them *more*. The avoidance is a matter of reach, not of neighbour count.
 
-### Stretches above α_min (8+ steps)
+#### Stretches above α_min (8+ steps)
 
 | walk | steps | largest α | mean cloud taken |
 |---|---|---|---|
@@ -126,7 +206,7 @@ For the curious walk the "top quarter of α" is the steps above α_min: its 75th
 
 Cloud taken at α_min: curious 0.004, Null 0.002.
 
-## Findings
+### Findings
 
 1. **The map divides the archive into a dark half and a bright half, and the walks live in the dark one.**
    - Clear land and water sit 140° from cloud, snow and the 1977 band.
@@ -163,7 +243,7 @@ Cloud taken at α_min: curious 0.004, Null 0.002.
    - Both excursions into the bright half read as a band of white, pale yellow and grey across the sheet.
    - *RQ2; chapters 7 and 9 (film).*
 
-## Against the predictions
+### Against the predictions
 
 - **221 right.** The median km per step exceeds 1,000 in both walks (4,678 and 4,591), and steps within 100 km are 0.1 % and 0 %, at α_min too.
 - **222 wrong.** Chosen minus offered cloud is +0.003 for the curious walk (stated: negative) and +0.003 for the Null (within ±0.01: right). Why wrong: the walks stay in the clear half, where there is no cloud to avoid. The reason given (the eye scores what it is shown) was not tested, because what it is shown holds no cloud.
@@ -181,4 +261,5 @@ Cloud taken at α_min: curious 0.004, Null 0.002.
 - **Where the walk starts decides the half.**
   - The night start tile and its first steps fall into the dark half, and the walk stays.
   - A seed started in the bright half could show the opposite, but the archive's first scene is the premise, and every walk is born there.
-- **The next step, if the world is kept:** seeds 1–3 per condition (four seeds for a lead), for findings 2–4. Then the brief's "not in this round": longer walks, other maps, a 2-D display for the film.
+- **Seeds 1–3 are done** (above). What stands after four seeds: the confinement to the dark half (both walkers) and the curious walker's settling and decisiveness (a lead). Post hoc: the 1977 band as a basin the curious walker stays in, which needs a stated test on seeds 4–7.
+- Then the brief's "not in this round": longer walks, other maps, a 2-D display for the film.

@@ -2,6 +2,22 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-16: experiment 19, seeds 1–3 (curious and Null), read out
+
+- **What changed.**
+  - Six walks, `scripts/e19_seeds.sh` (tag `e19-seeds-start`), 10:53–12:54. They were paused (SIGSTOP) for about 45 min while Moe needed the Mac for a Zoom call, then resumed with no walk lost.
+  - Predictions 227–231, stated after seed 0 and before these walks (`5c2a7e0`), are scored.
+  - `readout.py` and `posthoc.py` now cover every seed. `posthoc.py` adds the 1977 band (share, share at α_min, stays of 10+). `sheets.py` takes seeds.
+  - Report section "Seeds 1–3" in `notes/19_embed/report.md`.
+- **Why this approach.** Moe asked for seeds 1–3. The predictions turn seed 0's findings into tests. The band readout was added after seeing the sheets of seeds 1–3 and is labelled post hoc.
+- **What I expect.** What stands:
+  - the confinement to the dark half, in both walkers;
+  - the curious walker's settling and decisiveness, a lead.
+
+  What fell: seed 0's glance-dominated interest, and "boredom is the only bridge". Curious seed 2 walked into snow and cloud through the 1977 band.
+
+  Post hoc: the curious walker stays in the band (13 stays of 10+ steps in seeds 1–3, against 4 for the Null). That needs a stated test on seeds 4–7 if the world is kept.
+
 ## 2026-12-16: experiment 19 read out (the wanderer in an embedding world, seed 0)
 
 - **What changed.**

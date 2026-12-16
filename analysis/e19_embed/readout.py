@@ -1,4 +1,5 @@
-"""Experiment 19 readout (notes/brief_embedding_navigation.md; predictions 221-226): the wanderer in the embedding world, seed 0.
+"""Experiment 19 readout (notes/brief_embedding_navigation.md; predictions 221-226 on seed 0, 227-231 on seeds 1-3): the wanderer in the
+embedding world, every seed 0-3 whose walk exists.
 
     .venv/bin/python analysis/e19_embed/readout.py     # -> notes/19_embed/results/walks.csv, taste.csv, runs.csv, shares.csv
 
@@ -9,6 +10,7 @@ Definitions (steps 51-999 unless named: the first steps after the warm-up at alp
 - quirky tile = fill > 0.5 or cloud > 0.5 or night or stripe > 0.05 (prediction 223); the pool's share over the mapped tiles;
 - run at alpha_min = a maximal run of consecutive alpha_min steps; "in runs of 5+" counts the steps inside runs of length >= 5;
 - date gap = |date taken - date left| in days; 30 deg boxes = floor(lat/30), floor(lon/30) of the tiles taken, from step 0;
+- cloud > 0.5 above alpha_min = the share of tiles taken more than half cloud that were taken on steps above alpha_min (prediction 228);
 - interest shares at the choice = share_glance / share_grid / share_prog as logged (agent/eyes log_choice), mean over the steps named.
 """
 
@@ -70,8 +72,8 @@ def pool_baseline() -> dict:
             "days_random_median": float(np.median(np.abs((d[i] - d[j]).astype("timedelta64[D]").astype(float))))}
 
 
-def one(name: str, base: dict, prefix: str = "e19") -> tuple[dict, dict, list[dict]]:
-    od = RUNS / f"{prefix}_{name}_s0"
+def one(name: str, base: dict, prefix: str = "e19", seed: int = 0) -> tuple[dict, dict, list[dict]]:
+    od = RUNS / f"{prefix}_{name}_s{seed}"
     s = pd.read_parquet(od / "steps.parquet").sort_values("step").reset_index(drop=True)
     o = pd.read_parquet(od / "offers.parquet")
     meta = json.loads((od / "meta.json").read_text())
@@ -88,7 +90,8 @@ def one(name: str, base: dict, prefix: str = "e19") -> tuple[dict, dict, list[di
     walk_q = quirky(s.chosen_q_fill, s.chosen_q_cloud, s.chosen_q_stripe, s.night)
     rl = runs_of(at_min[late])
     boxes = set(zip(np.floor(s.lat / 30).astype(int), np.floor(s.lon / 30).astype(int)))
-    w = {"walk": name, "steps": len(s), "unique_tiles": int(s.row.nunique()), "unique_cells": int(s.cell.nunique()),
+    cl_half = s.chosen_q_cloud.fillna(0).to_numpy() > 0.5
+    w = {"walk": name, "seed": seed, "steps": len(s), "unique_tiles": int(s.row.nunique()), "unique_cells": int(s.cell.nunique()),
          "revisit_share": float(1 - s.new_tile.mean()),
          "km_step_median": float(np.median(km[late])), "km_step_median_at_min": float(np.median(km[late & at_min])),
          "within100": float((km[late] <= 100).mean()), "within100_at_min": float((km[late & at_min] <= 100).mean()),
@@ -103,6 +106,8 @@ def one(name: str, base: dict, prefix: str = "e19") -> tuple[dict, dict, list[di
          "night_share": float(s.night.mean()), "night_pool": base["night"], "night_ratio": float(s.night.mean() / base["night"]),
          "quirky_share": float(walk_q.mean()), "quirky_share_late": float(walk_q[late].mean()), "quirky_pool": base["quirky"],
          "quirky_ratio": float(walk_q.mean() / base["quirky"]),
+         "cloud_gt_half_share": float(cl_half[late].mean()), "n_cloud_gt_half": int(cl_half[late].sum()),
+         "cloud_gt_half_above_min": float((~at_min[late & cl_half]).mean()) if (late & cl_half).any() else float("nan"),
          "share_glance": float(sl.share_glance.mean()), "share_grid": float(sl.share_grid.mean()), "share_prog": float(sl.share_prog.mean()),
          "share_glance_at_min": float(s.share_glance[late & at_min].mean()), "share_glance_top": float(s.share_glance[top].mean()),
          "share_grid_at_min": float(s.share_grid[late & at_min].mean()), "share_grid_top": float(s.share_grid[top].mean()),
@@ -114,12 +119,12 @@ def one(name: str, base: dict, prefix: str = "e19") -> tuple[dict, dict, list[di
     off = ol.groupby("step")[["q_cloud", "q_fill", "q_stripe", "night"]].mean()
     ch = ol[ol.chosen].set_index("step")[["q_cloud", "q_fill", "q_stripe", "night"]]
     d = (ch - off.loc[ch.index])
-    t = {"walk": name, **{f"{c}_chosen": float(ch[c].mean()) for c in ch}, **{f"{c}_offered": float(off[c].mean()) for c in off},
+    t = {"walk": name, "seed": seed, **{f"{c}_chosen": float(ch[c].mean()) for c in ch}, **{f"{c}_offered": float(off[c].mean()) for c in off},
          **{f"{c}_diff": float(d[c].mean()) for c in d}}
     for c in ("q_cloud", "q_fill", "q_stripe", "night"):
         t[f"{c}_diff_h1"] = float(d.loc[d.index[: len(d) // 2], c].mean())
         t[f"{c}_diff_h2"] = float(d.loc[d.index[len(d) // 2 :], c].mean())
-    r = [{"walk": name, "run": i, "length": n} for i, n in enumerate(rl)]
+    r = [{"walk": name, "seed": seed, "run": i, "length": n} for i, n in enumerate(rl)]
     return w, t, r
 
 
@@ -131,10 +136,14 @@ def main() -> None:
     base = pool_baseline()
     print("pool:", json.dumps(base, indent=1))
     W, T, R = [], [], []
-    for name in WALKS:
-        w, t, r = one(name, base, prefix)
-        W.append(w), T.append(t), R.extend(r)
-    walks, taste = pd.DataFrame(W).set_index("walk").T, pd.DataFrame(T).set_index("walk").T
+    for seed in range(4):
+        for name in WALKS:
+            if not (RUNS / f"{prefix}_{name}_s{seed}" / "steps.parquet").exists():
+                continue
+            w, t, r = one(name, base, prefix, seed)
+            W.append(w), T.append(t), R.extend(r)
+    lab = lambda d: d.assign(walk=d.walk + "_s" + d.seed.astype(str)).set_index("walk").drop(columns="seed").T  # noqa: E731
+    walks, taste = lab(pd.DataFrame(W)), lab(pd.DataFrame(T))
     if prefix != "e19":
         with pd.option_context("display.max_rows", 200, "display.width", 200):
             print(walks, taste)

@@ -8,7 +8,10 @@
 - neighbours at alpha_min (shell size) by cloud bin, from 3,000 pool tiles (seed 1): a uniform walk on the shell visits tiles in proportion
   to it, so a smaller shell would explain avoidance (it does not);
 - brightness (mean glance value) and the share dated from 1977-04-01 (the uncalibrated green band), walks against 20,000 pool tiles;
-- the walks' stretches of 8+ steps above alpha_min, with their largest angle and mean cloud taken.
+- the walks' stretches of 8+ steps above alpha_min, with their largest angle and mean cloud taken;
+- (added after seeds 1-3, from their sheets) the 1977 band: tiles dated from 1977-04-01 (the uncalibrated green band, olive and yellow in
+  the view), their share, the share taken at alpha_min, and the stays of 10+ consecutive band tiles.
+Every seed 0-3 whose walk exists.
 """
 
 from __future__ import annotations
@@ -61,8 +64,11 @@ def main() -> None:
     pidx = np.sort(np.random.default_rng(0).choice(np.flatnonzero(gok), 20000, replace=False))
     res["pool_brightness"] = float(G[pidx].reshape(len(pidx), -1).mean())
     res["pool_share_from_1977_04"] = float((pd.to_datetime(pool.date.astype(str)) >= "1977-04-01").mean())
-    for n in ("curious", "null"):
-        s = pd.read_parquet(RUNS / f"e19_{n}_s0" / "steps.parquet").sort_values("step").reset_index(drop=True)
+    for sd, n in [(sd, n) for sd in range(4) for n in ("curious", "null")]:
+        if not (RUNS / f"e19_{n}_s{sd}" / "steps.parquet").exists():
+            continue
+        s = pd.read_parquet(RUNS / f"e19_{n}_s{sd}" / "steps.parquet").sort_values("step").reset_index(drop=True)
+        n = f"{n}_s{sd}"
         sh = [shell(int(r), a0) for r in s.row.to_numpy()[::10]]
         res[f"{n}_walk_alpha_min_shell_cloudy_share"] = float(np.nanmean([cloudy[x].mean() for x in sh if x.any()]))
         res[f"{n}_brightness"] = float(np.mean([G[int(r)].mean() for r in s.row]))
@@ -82,6 +88,21 @@ def main() -> None:
                 i += 1
         res[f"{n}_stretches_above_alpha_min"] = out
         res[f"{n}_cloud_at_alpha_min"] = float(s.chosen_q_cloud[~off].mean())
+        band = (pd.to_datetime(s.date) >= "1977-04-01").to_numpy()
+        stays, i = [], 0
+        while i < len(band):
+            if band[i]:
+                j = i
+                while j < len(band) and band[j]:
+                    j += 1
+                if j - i >= 10:
+                    stays.append({"from": int(s.step[i]), "length": j - i})
+                i = j
+            else:
+                i += 1
+        res[f"{n}_band_share"] = float(band.mean())
+        res[f"{n}_band_at_alpha_min"] = float((~off[band]).mean()) if band.any() else None
+        res[f"{n}_band_stays_10"] = stays
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "posthoc.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
