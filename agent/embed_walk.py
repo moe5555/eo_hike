@@ -129,7 +129,9 @@ def run(cfg_path: Path, seed: int, steps: int | None, name: str | None) -> Path:
     (od / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     W = EmbedWorld(dev)
     a_min, a_max = float(W.cal["alpha_min_deg"]), float(W.cal["alpha_max_deg"])
-    uniform = cfg.get("choice", "softmax") == "uniform"
+    choice = cfg.get("choice", "softmax")
+    assert choice in ("softmax", "uniform", "argmax"), choice
+    uniform, argmax = choice == "uniform", choice == "argmax"  # argmax (e19b): the most interesting offer, ties to the first
     temp = float(cfg["temperature"])
     refresh = cfg.get("refresh_archive", "none") == "candidates"
     r_min, r_max = float(cfg["radius_min_km"]), float(cfg["radius_max_km"])
@@ -162,7 +164,7 @@ def run(cfg_path: Path, seed: int, steps: int | None, name: str | None) -> Path:
     meta = {"experiment": 19, "config": str(cfg_path.relative_to(ROOT)), "seed": seed, "git": git_hash(), "steps_cap": cap, "start_key": int(W.key[start]),
             "start_cell": str(W.pool.grid_cell[start]), "start_date": str(W.pool.date[start]), "pool": json.loads((E.EMBED / "pool.json").read_text()),
             "n_mapped": int(W.ok.sum()), "calibration": W.cal, "alpha_min_deg": a_min, "alpha_max_deg": a_max, "snap_tol": tol,
-            "choice": "uniform" if uniform else "softmax", "torch": torch.__version__, "torch_threads": cfg_threads,
+            "choice": choice, "torch": torch.__version__, "torch_threads": cfg_threads,
             "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     (od / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
 
@@ -176,6 +178,8 @@ def run(cfg_path: Path, seed: int, steps: int | None, name: str | None) -> Path:
         sc = te.score(step, x, rows.tolist(), set(te.tiles), refresh)
         I, I_long = sc["I"], sc["I_long"]
         p = CL.choice_probs(I, temp, uniform)
+        if argmax:  # one-hot on the best offer; the choice stream still draws once, so the other streams stay aligned with softmax walks
+            p = np.eye(len(rows))[int(np.argmax(I))]
         j = int(r_choice.choice(len(rows), p=p))
         q = W.quirks(rows)
         qc = qcols(q)
