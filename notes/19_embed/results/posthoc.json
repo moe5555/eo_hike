@@ -1,0 +1,100 @@
+{
+ "centroid_angle_cloudy_clear_deg": 140.39295959472656,
+ "from_clear_alpha_min_cloudy_share": 0.04692366033368609,
+ "from_clear_alpha_max_cloudy_share": 0.06313486189630885,
+ "from_cloudy_alpha_min_cloudy_share": 0.8062647633850647,
+ "from_cloudy_alpha_max_cloudy_share": 0.3146265991160298,
+ "shell_size_alpha_min_by_cloud": {
+  "(-0.01, 0.05]": 33621.0,
+  "(0.05, 0.25]": 0.0,
+  "(0.25, 0.5]": 0.0,
+  "(0.5, 0.75]": 2434.0,
+  "(0.75, 1.0]": 41213.5
+ },
+ "pool_brightness": 134.10554371744792,
+ "pool_share_from_1977_04": 0.06059646467845107,
+ "curious_walk_alpha_min_shell_cloudy_share": 0.0002920433532097609,
+ "curious_brightness": 81.03526009114583,
+ "curious_share_from_1977_04": 0.005,
+ "curious_stretches_above_alpha_min": [
+  {
+   "from": 71,
+   "to": 132,
+   "alpha_max": 62.9,
+   "cloud": 0.211
+  },
+  {
+   "from": 186,
+   "to": 195,
+   "alpha_max": 32.1,
+   "cloud": 0.014
+  },
+  {
+   "from": 226,
+   "to": 233,
+   "alpha_max": 34.8,
+   "cloud": 0.011
+  },
+  {
+   "from": 237,
+   "to": 244,
+   "alpha_max": 38.0,
+   "cloud": 0.011
+  }
+ ],
+ "curious_cloud_at_alpha_min": 0.004030202554981091,
+ "null_walk_alpha_min_shell_cloudy_share": 0.029690877003744686,
+ "null_brightness": 87.292962890625,
+ "null_share_from_1977_04": 0.02,
+ "null_stretches_above_alpha_min": [
+  {
+   "from": 103,
+   "to": 122,
+   "alpha_max": 36.6,
+   "cloud": 0.002
+  },
+  {
+   "from": 131,
+   "to": 140,
+   "alpha_max": 30.2,
+   "cloud": 0.001
+  },
+  {
+   "from": 521,
+   "to": 534,
+   "alpha_max": 47.6,
+   "cloud": 0.007
+  },
+  {
+   "from": 540,
+   "to": 553,
+   "alpha_max": 54.4,
+   "cloud": 0.01
+  },
+  {
+   "from": 555,
+   "to": 660,
+   "alpha_max": 62.9,
+   "cloud": 0.197
+  },
+  {
+   "from": 719,
+   "to": 731,
+   "alpha_max": 44.7,
+   "cloud": 0.01
+  },
+  {
+   "from": 776,
+   "to": 866,
+   "alpha_max": 62.9,
+   "cloud": 0.268
+  },
+  {
+   "from": 979,
+   "to": 997,
+   "alpha_max": 62.9,
+   "cloud": 0.031
+  }
+ ],
+ "null_cloud_at_alpha_min": 0.002008568941561283
+}

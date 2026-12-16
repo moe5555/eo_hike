@@ -2,6 +2,15 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-16: experiment 19 read out (the wanderer in an embedding world, seed 0)
+
+- **What changed.**
+  - `notes/19_embed/report.md`, tables in `notes/19_embed/results/`. Predictions 221–226 scored.
+  - `analysis/e19_embed/readout.py` (the brief's readouts), `posthoc.py` (the map's two halves, brightness, the stretches above α_min) and `sheets.py` (the 1,000 tiles of each walk and 1,000 random pool tiles, in `runs/`, git-ignored).
+  - The queue ran on its own overnight. The first fetch had stopped at 180,552 of 298,601 tiles, and the follow-up fetch took the rest (20:27–01:15). Then glances, the map (20 epochs, validation MSE 0.0016), the embedding, the calibration (α_min 22.7°, α_max 62.9°) and quirks, then the curious and Null walks (08:59–09:47).
+- **Why this approach.** The readouts are the brief's. The post-hoc checks were added after the walks showed cloud and quirk shares far below the pool's, to find out whether that was the eye, the neighbour count or the map's reach. The sheets come first because Moe reads the walks by eye.
+- **What I expect.** The map splits clear land and water from cloud, snow and the 1977 band (140° apart), and the shell rule keeps both walks in the clear half. Boredom at α_max is the only way across, and both walks come back. The curious walker settles at α_min (86 % of steps) with interest carried by the glance (0.63). One seed: whether to keep this world, and with which map and shell, is Moe's decision before seeds 1–3.
+
 ## 2026-12-15: experiment 18 read out (radius by direction, 24 walks); the tile cache moved to Touro
 
 - **What changed.**
