@@ -50,7 +50,7 @@ def sheet(st, keys: list[int], title: str, out: Path, shade: np.ndarray | None =
 def main() -> None:
     st = E.store(8)
     seeds = [int(a) for a in sys.argv[1:]] or [0]
-    for sd, n in [(sd, n) for sd in seeds for n in ("curious", "null")]:
+    for sd, n in [(sd, n) for sd in seeds for n in ("curious", "null", "argmax") if (RUNS / f"e19_{n}_s{sd}" / "steps.parquet").exists()]:
         s = pd.read_parquet(RUNS / f"e19_{n}_s{sd}" / "steps.parquet").sort_values("step")
         a = s.alpha_deg.to_numpy()
         shade = np.clip((a - a.min()) / max(a.max() - a.min(), 1e-9), 0, 1)

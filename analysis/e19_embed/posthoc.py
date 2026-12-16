@@ -64,7 +64,7 @@ def main() -> None:
     pidx = np.sort(np.random.default_rng(0).choice(np.flatnonzero(gok), 20000, replace=False))
     res["pool_brightness"] = float(G[pidx].reshape(len(pidx), -1).mean())
     res["pool_share_from_1977_04"] = float((pd.to_datetime(pool.date.astype(str)) >= "1977-04-01").mean())
-    for sd, n in [(sd, n) for sd in range(4) for n in ("curious", "null")]:
+    for sd, n in [(sd, n) for sd in range(4) for n in ("curious", "null", "argmax")]:
         if not (RUNS / f"e19_{n}_s{sd}" / "steps.parquet").exists():
             continue
         s = pd.read_parquet(RUNS / f"e19_{n}_s{sd}" / "steps.parquet").sort_values("step").reset_index(drop=True)

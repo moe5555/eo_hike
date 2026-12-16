@@ -1,4 +1,4 @@
-# Experiment 19: the wanderer in an embedding world — report (2026-12-16; seeds 1–3 added 13:04)
+# Experiment 19: the wanderer in an embedding world — report (2026-12-16; seeds 1–3 added 13:04; 19b, argmax, added 14:25)
 
 Decision: Moe, 2026-12-15 (an embedding compass on Landsat 1 itself, no time; about 300k random tiles; the radius rule; 1,000 steps, one seed per condition first). Brief: `notes/brief_embedding_navigation.md`. Predictions 221–226: `notes/06_characters/expectations.md`, stated before the map was built (`6bb67c4`). Code: `data/landsat1_embed.py`, `agent/embed_walk.py`, `configs/19_embed/`, `scripts/e19_run.sh`. Readout: `analysis/e19_embed/readout.py`; post hoc: `analysis/e19_embed/posthoc.py`; sheets: `analysis/e19_embed/sheets.py`. Tables: `results/walks.csv`, `taste.csv`, `runs.csv`, `pool.json`, `posthoc.json`.
 
@@ -16,6 +16,71 @@ Sheets (by eye; git-ignored with the runs):
 - `runs/landsat1/e19_curious_s0/taken.jpg`
 - `runs/landsat1/e19_null_s0/taken.jpg`
 - `runs/landsat1/e19_pool_random.jpg`
+
+## Experiment 19b: the curious wanderer without chance (argmax), seeds 0–3 (added 2026-12-16, 14:25)
+
+Moe, 2026-12-16: the curious wanderer always takes the most interesting offer. Everything else is as e19 curious. The choice stream is still drawn once per step, so each argmax walk shares its eyes' initialisation and offers with the softmax walk of the same seed until their first different choice (step 6 in seed 0).
+- Code: `choice: argmax` in `agent/embed_walk.py`; `configs/19_embed/e19_argmax.yaml`; tag `e19b-start` (`8d00baa`); batch 13:11–14:16.
+- Predictions 232–236 were committed before the option was built (`f618bd0`).
+- Controls: the softmax curious walks and the Null, seeds 0–3.
+- Sheets: `runs/landsat1/e19_argmax_s{0..3}/taken.jpg`.
+
+### Short version
+
+- **Without chance, the curious walker leaves the dark half for the apparatus.**
+  - Quirky tiles 0.64 / 0.22 / 0.35 / 0.21, above its softmax pair in 4 of 4 (softmax 0.12–0.20, Null 0.13–0.20).
+  - Seed 0 takes 524 tiles more than half cloud (0.55 of the walk) and lives in cloud, snow and sand from about step 60 on.
+  - Seed 1 makes the 1977 band its home: 0.34 of its tiles (5.5 × the pool's share), in 10 stays of 10+ steps.
+- **The band basin deepens** (232 right). The band share is above its softmax pair in 3 of 4 seeds, with 18 stays of 10+ steps against 13.
+- **It settles less, not more** (233 wrong, the opposite sign, 4 of 4). It is at α_min on 0.46–0.66 of steps against 0.87–0.97 under softmax, about the Null's level (0.54–0.79). The longest run is 271 steps (235 wrong).
+  - Always taking the most novel offer makes the drive fall more often, so the radius rule widens the angle. The wider angle is what carries the walker across into cloud, snow and the band.
+  - Why the drive falls is open: the drive trace by step would show it.
+- **Seed 0's glance dominance belongs to its eye, not to chance.** The argmax walk of seed 0 has glance 0.63 / progress 0.04, as its softmax pair (0.63 / 0.04); seeds 1–3 are 0.38–0.40 / 0.19–0.21. Both walks of seed 0 start with the same eye, so that eye is glance-led from birth.
+- **Post hoc: steps join closer dates** (median gap 225–374 days, against 365–463 under softmax and 442–495 for the Null; 4 of 4 each way).
+- **Predictions:**
+  - 232: right;
+  - 233: wrong (the opposite sign);
+  - 234: wrong (seed 0: 0.55 cloudy);
+  - 235: wrong (longest run 271);
+  - 236: right.
+
+### Per walk (steps 51–999 unless named; s0 / s1 / s2 / s3)
+
+| | argmax | softmax curious | Null |
+|---|---|---|---|
+| quirky share (all steps) | **0.64 / 0.22 / 0.35 / 0.21** | 0.12 / 0.12 / 0.20 / 0.14 | 0.17 / 0.17 / 0.20 / 0.13 |
+| cloud > 0.5 share | **0.55** / 0.04 / 0.08 / 0.02 | 0.011 / 0.001 / 0.036 / 0.004 | 0.044 / 0.026 / 0.090 / 0.004 |
+| cloud > 0.5 taken above α_min | 0.57 / 0.28 / 0.53 / 0.40 | 1.00 / 0 / 0.26 / 0.50 | 1.00 / 0.96 / 1.00 / 1.00 |
+| 1977 band share (pool 0.061) | 0.079 / **0.335** / 0.093 / 0.164 | 0.005 / 0.064 / 0.158 / 0.120 | 0.020 / 0.066 / 0.038 / 0.032 |
+| band stays of 10+ steps | 1 / 10 / 2 / 5 | 0 / 3 / 6 / 4 | 0 / 2 / 1 / 1 |
+| steps at α_min | **0.46 / 0.66 / 0.54 / 0.55** | 0.87 / 0.97 / 0.89 / 0.88 | 0.65 / 0.54 / 0.60 / 0.79 |
+| run at α_min: median | 6 / 10 / 20 / 6 | 18 / 38.5 / 6 / 3.5 | 6 / 2 / 4 / 7.5 |
+| run at α_min: longest | 68 / 271 / 189 / 162 | 329 / 713 / 308 / 408 | 186 / 100 / 206 / 351 |
+| glance / grid / progress | 0.63 / 0.34 / 0.04; 0.38 / 0.42 / 0.19; 0.39 / 0.40 / 0.21; 0.40 / 0.39 / 0.21 | 0.63 / 0.33 / 0.04; 0.37 / 0.42 / 0.21; 0.40 / 0.36 / 0.24; 0.41 / 0.38 / 0.22 | 0.35–0.42 / 0.38–0.40 / 0.20–0.27 |
+| date gap per step, median (days) | 374 / 225 / 335 / 338 | 463 / 415 / 365 / 393 | 495 / 491 / 456 / 442 |
+| km per step, median | 4,549 / 3,309 / 4,513 / 3,548 | 4,678 / 3,530 / 3,790 / 3,502 | 4,591 / 4,626 / 4,838 / 5,655 |
+| shell short of 8 | 0.085 / 0.006 / 0.016 / 0.016 | ≤ 0.005 | ≤ 0.007 |
+
+### Findings
+
+1. **Removing chance turns the curious walker towards the apparatus.**
+   - The eye's most novel offer is, more often than chance would take it, cloud, snow, sand, saturation or the 1977 band. Softmax at temperature 0.5 had been holding the walker among clear land.
+   - Set by hand: the choice rule. Emerged: what the eye's maximum is.
+   - *RQ2 (how much of the attention follows the artefacts of the instrument); chapters 6 and 7.*
+2. **Greed makes boredom.**
+   - The argmax walker is above α_min about as often as the Null, and it crosses the map's halves through those wider angles.
+   - The radius rule turns a drive that falls into reach; the softmax walker's occasional second-best choice keeps its drive up.
+   - Mechanism open. *RQ2 (movement readouts); chapter 7.*
+3. **The 1977 band is the eye's** (232; post hoc as a basin in e19, now predicted and held in 3 of 4). The uncalibrated green band is a region of the map the curious eye seeks once chance is gone. *RQ2 (the apparatus); chapters 6 and 7.*
+4. **An eye's temperament is set at birth.** Seed 0's glance-led interest recurs under argmax with the same initialisation. Different seeds' newborn eyes weigh glance and progress differently, as in e17's "newborn eye opens on void and glitch". One seed shows it, so it is a hint. *RQ2 (interest decomposition); chapter 7.*
+
+### Against the predictions 232–236
+
+- **232 right.** Band share above its softmax pair in 3 of 4 (0.079 > 0.005, 0.335 > 0.064, 0.164 > 0.120; seed 2 0.093 < 0.158). Stays of 10+: 18 against 13.
+- **233 wrong, the opposite sign.** α_min share 0.46–0.66 (stated ≥ 0.85), below its softmax pair in 4 of 4. The reason given (the best offer keeps the drive up) does not hold: the best offer every step brings the drive down more often.
+- **234 wrong.** Cloud > 0.5 is below 0.10 in seeds 1–3 (0.04 / 0.08 / 0.02), but seed 0 takes 0.55. Why: argmax crosses on its wider angles, and seed 0's glance-led eye finds cloud and snow the most novel.
+- **235 wrong.** Longest run at α_min 68 / 271 / 189 / 162 (stated ≥ 500). Why: as for 233.
+- **236 right.** Quirky share above its softmax pair in 4 of 4.
 
 ## Seeds 1–3 (added 2026-12-16, 13:04)
 

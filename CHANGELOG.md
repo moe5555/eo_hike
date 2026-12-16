@@ -2,6 +2,30 @@
 
 Newest entry first. Each entry: date, what changed, why this approach, what you expect. Entries before 2026-11-12 are in `notes/CHANGELOG.md`.
 
+## 2026-12-16: experiment 19b, the curious wanderer without chance (argmax), read out; film sketch "rhymes" and the archive's Earth by year
+
+- **What changed.**
+  - `choice: argmax` in `agent/embed_walk.py`: a one-hot on the best offer, with the choice stream still drawn once, so each walk stays paired with its softmax seed. Config `configs/19_embed/e19_argmax.yaml`; `scripts/e19_seeds.sh` now takes a job list.
+  - Four walks, seeds 0–3 (tag `e19b-start`, 13:11–14:16). Predictions 232–236 were committed before the option was built.
+  - Report section "Experiment 19b" in `notes/19_embed/report.md`; readout, post-hoc and sheets include argmax.
+  - `film/sketches/rhymes.py`, Moe's free task: "be creative, be free, do something unexpected". Renders in `film/renders/rhymes/`.
+    - `rhyme_map.png`: the planet drawn only by the archive's 300k pool tiles in their own colour, with a walk's steps as great-circle threads between look-alike places.
+    - `rhymes_book.png`: the 24 strongest rhymes, far apart on the planet and near in the map, as captioned diptychs.
+    - `archive_years.png`: the archive's Earth year by year.
+  - Rendered for e19 curious seeds 0–3 and Null seed 2.
+  - Timestamps written wrong earlier today were corrected to the commit times (`25ce880`).
+- **Why this approach.**
+  - Argmax: Moe asked whether the curious wanderer should always take the most interesting offer. Pairing by seed isolates the choice rule.
+  - Rhymes: in the embedding world every step joins two tiles that are alike in the map and far apart on the ground and in the mission. Drawing the steps back onto the planet shows what the map holds together.
+  - Set by hand: the projection, the colours, the strength measure (km ÷ map angle) and n.
+- **What I expect.**
+  - Argmax leaves the dark half for the apparatus (236 right, 4 of 4) and deepens the 1977 band basin (232 right). It settles less, not more (233 wrong, the opposite sign): greed makes boredom, and the radius rule turns boredom into reach.
+  - Seed 0's glance-led eye recurs under argmax, so an eye's temperament is set at its initialisation (a hint).
+  - Seen in the archive renders:
+    - two thirds of the pool's (cell, date) pairs lie in North America;
+    - from 1975 the archive contracts to North America plus a disk over southern Europe and North Africa, the shape of a ground station's range;
+    - in 1977 only North America is left, olive-yellow with the uncalibrated green band.
+
 ## 2026-12-16: experiment 19, seeds 1–3 (curious and Null), read out
 
 - **What changed.**

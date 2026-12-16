@@ -1,4 +1,4 @@
-Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-16, 13:04 (experiment 19, seeds 1–3 added, 227–231 scored; before that, 09:56: experiment 19 read out: the wanderer in an embedding world, seed 0, curious and Null, 221–226 scored, `notes/19_embed/report.md`; before that, 2026-12-15, 21:45: experiment 18 read out: radius by direction, reinforce / diminish / zero, 24 walks, 216–220 scored, `notes/18_direction/report.md`; the tile cache moved to Touro; before that, 2026-12-15, 15:10: experiment 19 built: the wanderer in an embedding world, the pool fetch running on Touro, the map and two walks queued, `notes/brief_embedding_navigation.md`, predictions 221–226; before that, 2026-12-11, 20:00: experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
+Rewritten by Claude Code at the end of every cycle. Last update: 2026-12-16, 14:25 (experiment 19b, the curious wanderer without chance (argmax), seeds 0–3, 232–236 scored; film sketch "rhymes"; before that, 13:04: experiment 19, seeds 1–3 added, 227–231 scored; before that, 09:56: experiment 19 read out: the wanderer in an embedding world, seed 0, curious and Null, 221–226 scored, `notes/19_embed/report.md`; before that, 2026-12-15, 21:45: experiment 18 read out: radius by direction, reinforce / diminish / zero, 24 walks, 216–220 scored, `notes/18_direction/report.md`; the tile cache moved to Touro; before that, 2026-12-15, 15:10: experiment 19 built: the wanderer in an embedding world, the pool fetch running on Touro, the map and two walks queued, `notes/brief_embedding_navigation.md`, predictions 221–226; before that, 2026-12-11, 20:00: experiment 17 read out, an LLM names the place and the wanderer chooses the image, curious against Null with Gemma held fixed, 211–215 scored, `notes/17_llm/report.md`; before that, 2026-12-09: experiments 14 and 15, 186–194 scored, `notes/14_mixed/report.md`; 2026-11-25: G1–G4 recursion and the upscaler reported in `notes/recursion_report.md`; G5 ended early; the GAN pipeline is halted for review).
 
 # Where we are, in thesis terms
 ## RQ1:
@@ -10,6 +10,10 @@ How do practices of moving without a predetermined destination, like wayfaring o
   - there is a winter gap from November 1976 to January 1977;
   - from April 1977 the green band is uncalibrated.
 - **Under the thinned time offer (q = 0.10) the wanderers became movers** (`notes/gen1_report.md`): waits were 0.3 % of steps. Both walkers' clocks crossed the mission at the same pace, and each walk ended by `linger`.
+- **The archive's Earth, year by year** (film sketch `film/sketches/rhymes.py --archive`, from the e19 pool; display, not a readout):
+  - two thirds of the pool's (cell, date) pairs lie in North America;
+  - from 1975 the archive contracts to North America plus a disk over southern Europe and North Africa, the shape of a ground station's range;
+  - in 1977 only North America is left, olive-yellow with the uncalibrated green band.
 - **"Far from its own time" is the archive,** not the walker: the closest-acquisition rule meets the coverage collapse after mid-1974. Curious and Null are alike.
 - **Moving in a GAN's world** (`notes/gen1_latent_report.md`): positions are latents on a sphere and the compass is 8 offers in a random plane. The step is calibrated so that a step at α_min changes a tile's colour character as much, relative to a random jump, as a real 15 km step did: α_min 19.0° (curious) and 14.0° (null).
   - **Under "snapshot as time" waiting is a short opening phase:** four kept snapshots allow three waits; both walkers took all three and reached the last snapshot by step 130 and 276 of 9,999.
@@ -72,6 +76,12 @@ Which paths do algorithms driven by novelty, learning progress and boredom cut t
   - **Geography dissolves and dates scatter:** a step covers 3,500–5,700 km and 365–495 days.
   - **Not held:** seed 0's glance-dominated interest (seeds 1–3: glance 0.37–0.41, progress 0.21–0.24, like the Null) and "boredom is the only bridge".
   - 221, 225, 226, 227 and 231 right; 229 partly; 222, 228 and 230 wrong; 223 and 224 wrong with the opposite sign.
+- **Experiment 19b, the curious wanderer without chance** (argmax; same world, seeds 0–3, paired with the softmax walks by seed):
+  - **it leaves the dark half for the apparatus** (quirky share above its softmax pair in 4 of 4; seed 0 lives in cloud, snow and sand, seed 1 in the 1977 band);
+  - **the band basin deepens** (3 of 4);
+  - **greed makes boredom:** it is at α_min only 0.46–0.66 of steps (softmax 0.87–0.97), and the wider angles carry it across;
+  - **seed 0's glance-led eye recurs:** an eye's temperament is set at birth (a hint);
+  - 232 and 236 right; 233 wrong (the opposite sign); 234 and 235 wrong.
 
 ## RQ3:
 What do GANs trained recursively on these paths construct, and do their worlds drift across generations towards the planet or towards the apparatus, depending on whether paths are curated by whole places or by fragments, compared with a recursive loop without intrinsic motivation?
@@ -156,6 +166,7 @@ What do GANs trained recursively on these paths construct, and do their worlds d
   - **chroma_y added next to row roughness, post hoc (2026-11-21):** the old statistic was blind to what the images show. Predictions stated on row roughness are still scored on it.
 
 # Waiting for Moe
+- **Argmax as a temperament?** Without chance, the curious walker goes to the apparatus and gets bored more. Is the choice temperature a premise to vary (like the glance/grid weight), or does it stay at 0.5? And should the rhymes sketch go further (a film of the rhyme chains, other walks)?
 - **The embedding world (e19): keep it, and with which map and shell?** The glance map splits the archive by brightness, and the shell rule confines a walk to the half it starts in (the clear one, from the night start tile). A different map (the grid, a foundation model) or an α_max that reaches further (a random pair, about 82°) would be a different world: a new stated test, not tuning. Seeds 1–3 are done; if kept as is: a stated test of the 1977 band as the curious walker's basin on seeds 4–7.
 - **Radius by direction (e18): keep it as a premise?** It is weak: it acts only through the curious walker's taste for near offers, and the walks look like e14's. A stronger habit (a longer memory, or only the nearest rung by habit) would be tuning after seeing the walks and would need a new stated test. Post-hoc hints for seeds 4–7: diminish below zero in repeats, reinforce shortening reach, leaning along the track.
 - **"The LLM picks the place, the wanderer picks the image": a premise to keep?** The eye's taste is clean against an area-matched Null, but "where" is Gemma's canon. If it continues: log Gemma's replies and replay them to the Null (isolates the eye, loses the loop), or more steps.

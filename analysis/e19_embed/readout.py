@@ -27,7 +27,7 @@ RUNS = ROOT / "runs" / "landsat1"
 EMBED = Path("/Volumes/Touro/MASat/embed")
 OUT = ROOT / "notes" / "19_embed" / "results"
 FROM, PLACE = 51, 5
-WALKS = ("curious", "null")
+WALKS = ("curious", "null", "argmax")  # argmax: e19b (predictions 232-236)
 R_KM = 6371.0088
 
 
