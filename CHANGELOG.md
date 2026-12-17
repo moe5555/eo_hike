@@ -93,6 +93,17 @@ Newest entry first. Each entry: date, what changed, why this approach, what you 
   Set by hand: the glance as the map's view, the map's training, the calibration of α against a real 15 km and 2,000 km step, and the shell rule. Fetching ran at 5.4 tiles/s with 16 workers and 8.2 with 32 (no retries), so 32 were used.
 - **What I expect.** The fetch takes about 8–9 h, alongside e18, whose walks so far show no dropped offers. The map and both walks follow on their own, about 1 h together once e18 is done. Predictions 221–226: geography dissolves, the eye's taste carries over, and the map has basins of the apparatus. Two 20-step smoke walks on a test map (2 epochs on the first 5,301 tiles) checked the code only; the test map was deleted.
 
+## 2026-12-15: WRS passes, a still: the passes an e17 walk's tiles came from, the tiles on top
+
+- **What changed.** `film/sketches/wrs_passes.py` draws one walk on the WRS-1 grid (plate carree, the grid of `wrs_wind.py`). For every tile it draws the whole pass the tile came from: all scenes the archive holds of that orbit (same path within 40 min, night passes included), as nominal 185 × 165 km footprints along the track. Overlapping passes darken, and the scene holding a tile is outlined. The 50 tiles are shown in the one view, pushed apart with leader lines to their cells. First render: e17 curious seed 0 (`runs/landsat1/e17_world_curator_s0`): 50 tiles, 41 scenes, 37 passes, 441 scenes. Output in `film/renders/wrs_passes/` (git-ignored).
+- **Why this approach.** Moe, 2026-12-15: a walk from the many-offer LLM experiment, with its passes on a WRS visualisation and the images on top. Seed 0 because it reaches the most 30° boxes (19). The footprints are nominal rather than the products' north-up boxes, because those boxes hold fill around the image. Set by hand: the projection, the footprint size, the 40 min pass window, and the layout.
+- **Added the same day: `--look night`** (Moe: "night mode… passes almost look painted… the WRS grid, white, more prominent"). On a dark ground the white grid has larger dots and brighter, wider dashes.
+  - Each pass is laid down as one brush stroke within its footprints: bristle streaks along the track, dry-brush gaps, a ragged rounded rim and a lighter ridge where it thins.
+  - Each pass has its own pigment, an identity and not data, and they are painted in the order the walk reached them.
+  - Streaks are computed in oblique track coordinates, so they follow the track near the poles too.
+  - Output: `wrs_passes_night.png`. Grid lines now also break at jumps over 8°: one bad median centre had drawn a line from Siberia to Australia.
+- **What I expect.** Nothing to score. Something it shows, not tested: Gemma's "Falkland Islands" centres for steps 23–27 lie at 54–56° N, 56–65° W (Labrador), so the scan-line tiles of that stay are Labrador, not the Falklands.
+
 ## 2026-12-14: film sketches in `film/sketches/`, renders in `film/renders/`
 
 - **What changed.** Film code is gathered in `film/sketches/`, apart from the experiments: `scripts/film_drive.py` and the WRS wind scripts moved there, and every sketch writes to `film/renders/<sketch>/<run>/` (git-ignored, with `inspiration/`). New sketches, all look tests on dry-run curious `w002` or e14 curious s0:
